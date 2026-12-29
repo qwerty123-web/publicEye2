@@ -4,5 +4,5 @@
 const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..'), out = path.join(root, 'online-demo');
 fs.rmSync(out, { recursive: true, force: true }); fs.cpSync(path.join(root, 'public'), out, { recursive: true });
 const f = path.join(out, 'index.html'); fs.rmSync(path.join(out, 'app.webmanifest'));
-fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('name="app-mode" content="server"', 'name="app-mode" content="browser"').replace('<link rel="manifest" href="app.webmanifest">\n', ''));
+fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('name="app-mode" content="server"', 'name="app-mode" content="browser"').replace('<link rel="manifest" href="app.webmanifest">\n', '').replace('<script src="core.js"></script>', '<script src="roadnet.js"></script>\n<script src="core.js"></script>'));
 console.log('Ready: ' + out);

@@ -8,8 +8,13 @@ Prepaid auto-rickshaw booking inside Shivamogga: passengers get a fixed-fare e-t
 2. Windows: double-click `START-WINDOWS.bat`. Mac or Linux: run `./start-mac-linux.sh`.
 3. Open http://localhost:3000.
 4. **Phones:** connect them to the same Wi-Fi and open the address shown in the black window. If a phone cannot open it, allow Node.js in the Windows firewall message. College Wi-Fi sometimes blocks this, so use a phone hotspot.
+5. **Current location on phones:** open the **https** address shown in the black window (port 3443). Phones share their location only on a secure link. The first time, the phone warns about the certificate: tap Advanced, then Proceed. If the plain link is open, tapping "Use my current location" moves to the secure link by itself.
 
 Demo accounts (password `demo123`): passenger 5555500001, driver 5555500002, officer 5555500003, admin 5555500004. The black bar at the top also changes role with one tap.
+
+## Live demo on 3 phones
+
+Open **Guide** in the black demo bar (or http://localhost:3000/#demo-guide on the laptop). It has a QR code to open the app on each phone, one-tap demo accounts (Passenger Ananya R 5555500001, Driver Manjunath K 5555500002, Police Officer Kavitha 5555500003, password demo123), the step-by-step story, a sticker of an auto with expired papers for the police to scan, and a button to start the demo fresh. In the demo, booking requests go to the demo driver first, so the driver phone always gets them. Use the https address on the phones so the camera can scan QR codes.
 
 ## 3-minute demo
 
@@ -45,6 +50,8 @@ To start again: Admin, Accounts, "Start the demo again".
 - `public/core.js`: every rule (fares, matching, permissions, complaints, audit). The server runs it, so a phone cannot skip a rule.
 - `server.js`: Node.js web server with a SQLite database in `data/`. Live updates use server-sent events. No packages to install.
 - `public/`: the screens, in plain JavaScript. Leaflet (map), jsQR (scan) and qrcode-generator are included in `public/vendor`.
+- `public/pois.js`: 397 hotels, shops, hospitals, temples, banks, colleges and areas in Shivamogga from OpenStreetMap (© OpenStreetMap contributors, ODbL), so place search works without internet and sends nothing out. Refresh it with `node tools/fetch-places.js`.
+- `public/roadnet.js`: the drivable roads of Shivamogga (35,500 points, one-way streets marked) from OpenStreetMap. Routes to hotels, shops, map pins and your location follow these roads, and their fare uses the road distance. Trips between the listed places keep their published distances. Refresh it with `node tools/fetch-roads.js`.
 - `npm test` checks the rules. `npm run online` makes a copy that runs without a server.
 
 **Security:** passwords are hashed with scrypt, roles are checked on the server for every request, five wrong passwords lock a number for 10 minutes, QR codes hold only a random reference, driver and passenger phone numbers show only during a ride, every police and admin action goes to the audit trail, and the database is copied to `data/backups` each day.
@@ -56,7 +63,7 @@ To start again: Admin, Accounts, "Start the demo again".
 - **Officer checks are done by eye.** There is no link to RTO, Sarathi, Vahan or the challan system.
 - **Fares** (₹40 for 1.5 km, ₹20 per km, night 1.5 times) come from local news. Confirm them with the transport authority. The admin can change them.
 - **The 10 km limit** is this project's own rule, not a quoted regulation. **Permit areas** need the RTO's confirmation. The brief's example trip to Kuvempu University is over the limit, so the app refuses it.
-- **Distances** between the listed places are road distances from OpenStreetMap (OSRM, 29 December 2026), not measured on the ground. Those marked "about" are estimates: trips from your own GPS position, and trips to or from Shivappa Nayaka Circle, which that map does not have. Map data © OpenStreetMap contributors.
+- **Distances** between the listed places are road distances from OpenStreetMap (OSRM, 29 December 2026), not measured on the ground. Trips to or from any other point (a hotel, a shop, a map pin or your location) are measured along the roads in public/roadnet.js. Those marked "about" are estimates: trips to or from Shivappa Nayaka Circle, which the OSRM map does not have, and points far from any road. Map data © OpenStreetMap contributors.
 - **Kannada** should be read once by a Kannada speaker.
 
 ## Running it for real
