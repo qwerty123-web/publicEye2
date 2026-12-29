@@ -25,6 +25,7 @@ async function show(force) {
   const me = ++turn; let name, arg, html, data, v;
   try {
     B = await api('boot'); if (me !== turn) return; [name, arg] = parse(); v = VIEWS[name]; const r = B.me && B.me.role, pol = r === 'officer' || r === 'admin';
+    if (!B.me && !['login', 'join', 'driver-join', 'officer-join', 'forgot', 'v', 'n', 'scan', 'share', 'safety', 'demo-guide'].includes(name)) { [name, arg] = ['login']; v = VIEWS.login; }
     if (/^(police|admin|more)/.test(name) && !pol || name === 'drive' && r !== 'driver' || /^drive-(qr|rides|account|issue)/.test(name) && r !== 'driver' || ['account', 'alerts'].includes(name) && !r) { [name, arg] = ['login']; v = VIEWS.login; }
     if (/^admin/.test(name) && r !== 'admin') { name = 'police'; v = VIEWS.police; } if (name === 'home' && r === 'driver') { name = 'drive'; v = VIEWS.drive; } if (pol && ['home', 'report', 'complaints', 'rides', 'stands', 'trip', 'join', 'driver-join', 'favs'].includes(name)) { name = 'police'; v = VIEWS.police; }
     const key = name + '-' + (arg || '') + lang; if (!force && key === shown && (!v.live || editing() || typed())) { chrome(name); return; }

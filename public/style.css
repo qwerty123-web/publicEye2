@@ -420,3 +420,63 @@ a.pc:hover{box-shadow:0 8px 22px #14231b1f;transform:translateY(-1px)}
 .tour-hi{outline:3px solid var(--yellow)!important;outline-offset:4px;border-radius:14px;scroll-margin:90px 0 260px;position:relative;z-index:5}
 @media(prefers-reduced-motion:no-preference){.tour-hi{animation:tourglow 1.6s ease-in-out infinite}}
 @keyframes tourglow{50%{outline-color:#ffc62966}}
+
+/* women's safety */
+.safety-link{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#fdf0f3;border:1.5px solid #f3c6d1;text-decoration:none;color:var(--ink)}
+.safety-link svg.i{width:26px;height:26px;color:#b4235a;flex:none}.safety-link .grow{display:grid;line-height:1.3}
+.safety-sos{background:#b4235a;color:#fff;font-weight:700;font-size:13px;letter-spacing:.06em;border-radius:8px;padding:5px 9px}
+.safety-btn{background:#b4235a}.safety-btn:hover{background:#951c4a}
+.safety-head{display:flex;align-items:center;gap:14px;background:#b4235a;color:#fff;border-radius:18px;padding:18px}.safety-head svg.i{width:44px;height:44px;flex:none}.safety-head p{color:#ffe3ec}
+.help-calls{display:grid;gap:10px}
+.help-call{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--line);text-decoration:none;color:var(--ink);background:#fff}
+.help-call .grow{display:grid;line-height:1.25}.help-call b{font:700 26px/1.1 var(--head)}.help-call svg.i{width:26px;height:26px;color:#b4235a;flex:none}
+.help-call.first{border-color:var(--red);background:var(--redbg)}.help-call.first svg.i{color:var(--red)}
+.help-tap{font-weight:700;color:#fff;background:#b4235a;border-radius:10px;padding:8px 14px}.help-call.first .help-tap{background:var(--red)}
+.sos-card{border:2px solid #f3c6d1}.sos-btn{min-height:58px;font-size:18px}
+.safe-tips{margin:0;padding-left:20px;display:grid;gap:6px}
+.sos-tag{display:inline-block;background:var(--red);color:#fff;font-size:12px;letter-spacing:.06em;border-radius:6px;padding:2px 6px;vertical-align:2px}
+
+/* women's safety as a complaint type */
+.tile:has(input[value=women]){border-color:#f3c6d1;background:#fdf0f3}.tile:has(input[value=women]) svg.i{color:#b4235a}
+.tile:has(input[value=women]:checked){border-color:#b4235a;background:#fbe1e9}
+.women-note{display:none;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#fdf0f3;border:1.5px solid #f3c6d1;line-height:1.45}
+.women-note svg.i{width:26px;height:26px;color:#b4235a;flex:none}.women-note a{color:#b4235a;font-weight:700}
+form:has(input[name=cat][value=women]:checked) .women-note{display:flex}
+
+/* formal sign-in and sign-up pages */
+body:has(.gov) #nav{display:none}body:has(.gov) main{padding-bottom:24px}
+.gov{max-width:520px;margin:0 auto;padding:16px 14px 28px;display:grid;gap:0}
+.gov-band{display:flex;align-items:center;gap:12px;background:var(--deep);color:#fff;padding:14px 16px;border-radius:16px 16px 0 0}
+.gov-band b{display:block;font:700 20px/1.2 var(--head)}.gov-band span{font-size:13px;color:#cfe6d8}
+.gov-mark{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--deep);display:grid;place-items:center;flex:none}.gov-mark svg.i{width:26px;height:26px}
+.gov-strip{background:var(--yellow);color:var(--ink);font-size:13px;font-weight:700;text-align:center;padding:6px 10px;letter-spacing:.02em}
+.gov-card{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 16px 16px;padding:20px 16px;display:grid;gap:14px;box-shadow:0 6px 24px #14231b14}
+.gov-card h1{font-size:26px}
+.gov-foot{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--mute);padding:12px 4px 0;line-height:1.45}.gov-foot svg.i{width:18px;height:18px;flex:none;margin-top:1px}
+.way-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--line)}
+.way-tabs button{border:0;background:none;padding:10px 4px;font-weight:700;color:var(--mute);margin-bottom:-2px;border-bottom:3px solid transparent}.way-tabs button[aria-selected=true]{color:var(--green);border-bottom-color:var(--green)}
+.forgot{justify-self:end;font-weight:700}
+.otp-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.otp-send{flex:none}.otp-send[disabled]{opacity:.6}
+.otp-msg{color:var(--mute)}.demo-code{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:6px;background:var(--amberbg);color:#6b4000;letter-spacing:.1em}
+.otp-in{letter-spacing:.3em;font-size:20px!important;font-variant-numeric:tabular-nums}
+.auth-new{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.auth-new>span{font-weight:700;color:var(--mute);font-size:14px}
+.gov-sec{border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;display:grid;gap:12px}.gov-sec legend{padding:0 6px;font-weight:700;color:var(--green)}
+.sent{display:grid;gap:12px;justify-items:center;text-align:center}.sent>svg.i{width:56px;height:56px;color:#1b9a5c}
+.gov-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left;justify-self:stretch}.gov-steps li{padding:8px 12px;border-radius:10px;background:var(--soft);color:var(--mute)}.gov-steps li.on{background:var(--okbg);color:#07512f;font-weight:700}
+.idcard{width:100%;max-height:180px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+.otp-in::placeholder{letter-spacing:normal;font-size:16px}.gov-mark svg.i{stroke-width:2.4}
+
+/* simpler sign-in */
+body:has(.gov) #top{display:none}
+.gov{padding-top:12px}.gov-band{border-radius:16px 16px 0 0}.gov-band>div{flex:1;min-width:0}
+.gov-lang{border:1px solid #ffffff66;background:none;color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;flex:none}
+.gov-card{border-top:4px solid var(--yellow)}
+.gov-foot{justify-content:center;text-align:center}
+.lab{font-weight:700}.linkbtn{border:0;background:none;padding:0;color:var(--green);font:inherit;text-decoration:underline;cursor:pointer}
+.gov-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700;font-size:14px}
+.gov-new{text-align:center;margin:0}
+.demo-acc{display:grid;gap:8px;padding:14px;border-radius:14px;background:var(--soft);border:1px dashed var(--line)}.demo-acc h2{font-size:17px;margin:0}.demo-acc p{margin:0}
+.demo-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:8px 10px;border:1px solid var(--line)}
+.demo-ic{width:36px;height:36px;border-radius:50%;background:var(--okbg);color:var(--green);display:grid;place-items:center;flex:none}
+.demo-who{flex:1;min-width:0;display:grid;line-height:1.3}.demo-who .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-row .btn{flex:none;min-height:38px}

@@ -49,7 +49,8 @@ test('roles are enforced', () => {
   for (const n of ['police', 'drivers', 'record', 'issues', 'issue', 'act', 'decide', 'inspect', 'report', 'rows', 'permit', 'newQr', 'setStatus']) { assert.throws(() => app.call(n, {}), /Log in/); assert.throws(() => app.call(n, {}, p), /not allowed/); assert.throws(() => app.call(n, {}, d), /not allowed/); }
   for (const n of ['setFare', 'users', 'addOfficer', 'audit', 'userOff', 'reset', 'fares']) assert.throws(() => app.call(n, {}, o), /not allowed/);
   assert.throws(() => app.call('constructor', {}), /Unknown/); assert.throws(() => app.call('register', { name: 'A', phone: '5555512345', password: '12' }), /6 characters/);
-  const r = app.call('register', { name: 'A', phone: '5555512345', password: 'secret1', role: 'admin' }); assert.equal(r.me.role, 'passenger');
+  const code = app.call('otpSend', { phone: '5555512345', purpose: 'signup' }).demoCode; assert.throws(() => app.call('register', { name: 'A', phone: '5555512345', password: 'secret1', otp: '000000' }), /Wrong code/);
+  const r = app.call('register', { name: 'A', phone: '5555512345', password: 'secret1', role: 'admin', otp: code }); assert.equal(r.me.role, 'passenger');
 });
 test('public check hides private details; pending and expired autos are flagged', () => {
   const x = make(), v = id => x.db.vehicles.get(id), ok = x.app.call('verify', { token: v('SMG-V-0001').token }), s = JSON.stringify(ok); assert.equal(ok.status, 'active'); assert.ok(!/5555|SAMPLE50|address/.test(s));
@@ -57,7 +58,7 @@ test('public check hides private details; pending and expired autos are flagged'
 });
 test('driver registers, officer approves, QR works, suspension frees the ride', () => {
   const x = make(), { app } = x, a = { name: 'New Driver', phone: '5555577777', password: 'secret1', reg: 'KA 14 ZZ 9999', licenceNo: 'KA1420200001234', permitNo: 'P1', stand: 'S1', photo: PNG, licencePhoto: PNG, rcPhoto: PNG };
-  for (const k of ['licence', 'permit', 'insurance', 'fitness', 'puc']) a[k + 'Expiry'] = x.soon(200); assert.throws(() => app.call('registerDriver', { ...a, pucExpiry: x.soon(-2) }), /expired/); const users = x.db.users.size; const r = app.call('registerDriver', a); assert.equal(x.db.users.size, users + 1);
+  for (const k of ['licence', 'permit', 'insurance', 'fitness', 'puc']) a[k + 'Expiry'] = x.soon(200); assert.throws(() => app.call('registerDriver', { ...a, pucExpiry: x.soon(-2) }), /expired/); const users = x.db.users.size; a.otp = app.call('otpSend', { phone: a.phone, purpose: 'signup' }).demoCode; const r = app.call('registerDriver', a); assert.equal(x.db.users.size, users + 1);
   assert.throws(() => app.call('registerDriver', { ...a, phone: '5555577778' }), /already registered/); assert.throws(() => app.call('online', { on: true }, r.token), /checked/); const o = x.as('officer');
   assert.throws(() => app.call('decide', { id: r.app, yes: true }, o), /Tick/); assert.throws(() => app.call('decide', { id: r.app, yes: false }, o), /reason/); app.call('decide', { id: r.app, yes: true, checked: true }, o); app.call('online', { on: true }, r.token);
   const me = app.call('driver', {}, r.token); assert.equal(app.call('verify', { token: me.token }).status, 'active'); const t = ride(x, { auto: me.token, to: 'vinobanagar' }); assert.equal(x.db.trips.get(t.ticket).offer, me.id); app.call('answer', { ref: t.ref, yes: true }, r.token);

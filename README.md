@@ -12,6 +12,10 @@ Prepaid auto-rickshaw booking inside Shivamogga: passengers get a fixed-fare e-t
 
 Demo accounts (password `demo123`): passenger 5555500001, driver 5555500002, officer 5555500003, admin 5555500004. The black bar at the top also changes role with one tap.
 
+## Women’s safety
+
+Passengers reach it from the booking screen, from every ride in progress and from My account. It has call buttons for 112 (police emergency), 181 (Women Helpline) and 1091 (women police helpline), sharing the ride with family, and an SOS. The SOS is an urgent complaint linked to the ride, the driver and the auto, with the location if the phone shares it. It goes to the officer of that stand, every other officer is told, and it is listed first on the police dashboard and complaints list. Confirm the helpline numbers with the Shivamogga police before real use.
+
 ## Guided demos (one device)
 
 On the sign-in page, pick **Passenger**, **Auto driver** or **Traffic Police**, then **Watch the demo**. The demo plays on the real screens: a caption says what is shown, the part is highlighted and the buttons are tapped for you. Pause or skip any time; at the end, start the next role. Passenger: about 1 min 40 s (book, fixed fare, scan the auto and see every driver detail, the ride, receipt, rating, favourites, complaint). Auto driver: about 1 min (request, accept, directions, payment, rating the passenger, QR, papers). Traffic Police: about 1 min 10 s (dashboard, urgent complaints, live transport, acting on a complaint, inspecting an authorised and an expired auto, approvals, history, search, reports). Works on the laptop server and on Netlify.

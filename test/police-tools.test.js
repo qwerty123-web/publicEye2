@@ -62,3 +62,23 @@ test('a driver record shows the history of actions on that driver', () => {
   const h = x.app.call('record', { id: d.id }, off).history; assert.ok(h.some(a => a.action === 'New QR codes made'));
   assert.ok(!h.some(a => a.action === 'Ride booked'), 'routine ride steps are left out');
 });
+
+test('a women\'s safety SOS is urgent, linked to the ride and driver, and every officer is told', () => {
+  const x = make(), app = x.app; const t = app.call('book', { from: 'bus-stand', to: 'jnnce', phone: '5555597777', name: 'Sahana', pay: 'driver' });
+  app.call('demoStep', { ticket: t.ticket, step: 'accept' });
+  const s = app.call('sos', { ticket: t.ticket, lat: 13.931, lng: 75.571 }); assert.match(s.ref, /^GRV-/); assert.ok(s.officer);
+  const c = [...x.db.complaints.values()].find(z => z.ref === s.ref); assert.equal(c.sos, true); assert.equal(c.level, 'red'); assert.equal(c.cat, 'women'); assert.ok(c.driverId, 'linked to the driver'); assert.equal(c.tripRef, t.ref); assert.deepEqual(c.loc, { lat: 13.931, lng: 75.571 });
+  const officers = [...x.db.users.values()].filter(u => u.role === 'officer' || u.role === 'admin');
+  for (const o of officers) assert.ok([...x.db.notes.values()].some(n => n.userId === o.id && n.text.includes(s.ref)), 'told ' + o.name);
+  const off = x.as('officer'); assert.equal(app.call('issues', { open: true }, off).find(z => z.ref === s.ref).sos, true);
+  const alone = app.call('sos', { phone: '5555597778' }); assert.match(alone.ref, /^GRV-/);
+});
+
+test('a women\'s safety complaint from the report screen is an SOS that every officer sees', () => {
+  const x = make(), app = x.app;
+  const c = app.call('complain', { cat: 'women', text: 'The driver made me uncomfortable.', phone: '5555597779', place: 'gandhi-bazar' });
+  const rec = [...x.db.complaints.values()].find(z => z.ref === c.ref); assert.equal(rec.sos, true); assert.equal(rec.level, 'red');
+  const officers = [...x.db.users.values()].filter(u => (u.role === 'officer' || u.role === 'admin') && !u.off);
+  for (const o of officers) assert.ok([...x.db.notes.values()].some(n => n.userId === o.id && n.text.includes(c.ref)), 'told ' + o.name);
+  const first = app.call('issues', { open: true }, x.as('officer'))[0]; assert.equal(first.ref, c.ref, 'listed first');
+});
