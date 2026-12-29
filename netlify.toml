@@ -1,0 +1,7 @@
+# Netlify builds the one-device demo: everything runs in the browser with sample data, no server needed.
+[build]
+  command = "npm run online"
+  publish = "online-demo"
+
+[build.environment]
+  NODE_VERSION = "22"

@@ -171,20 +171,20 @@ const RADAR = raw('<div class="radar" aria-hidden="true"><span class="ring"></sp
   + [[18, 30, 0], [72, 22, .8], [80, 66, 1.6], [26, 74, 2.4], [50, 12, 3.2]].map(([x, y, d]) => '<span class="blip" style="left:' + x + '%;top:' + y + '%;animation-delay:' + d + 's">' + CAR.__h + '</span>').join('')
   + '<span class="me"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.4 7-12a7 7 0 10-14 0c0 5.6 7 12 7 12z" fill="#1b9a5c" stroke="#fff" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg></span></div>');
 VIEWS.trip = {
-  title: 'Your ride', live: true, narrow: true, load: async a => { const t = await api('trip', { ticket: a }); t.fv = t.status === 'completed' && B.me && B.me.role === 'passenger' ? await api('favs').catch(() => null) : null; return t; }, after: t => { rideMap = tripMap(t); },
+  title: 'Your ride', live: true, narrow: true, load: async a => { const t = await api('trip', { ticket: a }); t.fv = t.status === 'completed' && B.me && B.me.role === 'passenger' ? await api('favs').catch(() => null) : null; return t; }, after: t => { rideMap = tripMap(t); flow(t); },
   html(t) {
     const d = t.driver, s = t.status, note = S.payAsk === t.ticket;
     const top = s === 'requested' ? h`<h1>${T('Finding your auto')}</h1>${RADAR}<p class="radar-note">${T('Searching for verified autos near you')}</p><p>${t.hail ? T('Waiting for this driver to accept.') : t.far ? T('Asking an auto from farther away.') : t.tried ? T('Asking the next driver.') : T('Asking the nearest verified driver.')}</p>`
       : s === 'far_ask' ? farAskView(t)
       : s === 'no_driver' ? h`<h1>${T('No auto is free now')}</h1><p>${T('Try again in a few minutes, or go to the nearest auto stand.')}</p>${nearStand(t)}<button class="btn go wide" data-do="retry" data-arg="${t.ticket}">${T('Try again')}</button><a class="btn line" href="#stands">${T('See auto stands')}</a>`
-      : s === 'accepted' ? t.arrivedAt ? h`<h1>${T('Your auto has arrived')}</h1>${t.wait ? h`<p class="warn">${T('Free waiting till {time}, then {rate} a minute, up to {cap}.').replace('{time}', clock(t.arrivedAt + t.wait.free * 60000)).replace('{rate}', rs(t.wait.perMin)).replace('{cap}', rs(t.wait.cap))}</p>` : ''}` : h`<h1>${T('Your auto is coming')}</h1>` : s === 'started' ? h`<h1>${T('You are on the way')}</h1><div class="road go">${AUTO}</div>` : s === 'completed' ? h`<h1>${T('You have reached')}</h1>` : h`<h1>${T('This ride was cancelled')}</h1>`;
+      : s === 'accepted' ? t.arrivedAt ? h`<h1>${T('Your auto has arrived')}</h1>${t.wait ? h`<p class="warn">${T('Free waiting till {time}, then {rate} a minute, up to {cap}.').replace('{time}', clock(t.arrivedAt + t.wait.free * 60000)).replace('{rate}', rs(t.wait.perMin)).replace('{cap}', rs(t.wait.cap))}</p>` : ''}` : h`<h1>${T('Your auto is coming')}</h1>` : s === 'started' ? h`<h1>${T('You are on the way')}</h1><div class="road go">${AUTO}</div>` : s === 'completed' ? h`<h1>${T('Your journey is completed')}</h1>` : h`<h1>${T('This ride was cancelled')}</h1>`;
     return h`<div class="page narrow">${['cancelled', 'no_driver', 'far_ask'].includes(s) ? '' : stepBar(s)}${top}
       ${s === 'accepted' ? h`${driverCard(d, 1)}<div class="band"><h2>${T('Before you sit in the auto')}</h2><p>${T('Scan the QR code on the auto. It checks the driver and starts your ride.')}</p><a class="btn go wide" href="#scan">${ic('scan')}${T('Scan auto QR')}</a><p class="row wrap"><span>${T('Cannot scan? Tell this code to the driver:')}</span><b class="code">${t.code}</b></p></div>` : ''}
       ${['requested', 'accepted', 'started', 'far_ask', 'no_driver'].includes(s) && t.myPhone ? phoneRow(t) : ''}
       ${S.demoRun === t.ticket ? h`<div class="demo-live" id="demo-live"><b>${T('Demo ride')}</b><span id="demo-msg">${s === 'accepted' ? T('A driver accepted and has arrived.') : s === 'started' ? T('The ride has started.') : ''}</span><i id="demo-bar"></i></div>` : ''}
       ${s === 'started' ? h`${driverCard(d, 1)}<div class="row wrap"><button class="btn line grow" data-do="shareRide" data-arg="${t.ticket}">${ic('share')}${T('Share my ride')}</button>${callLink(B.helpline)}</div>` : ''}
       ${s === 'completed' && t.asked == null ? h`<div class="band"><h2>${T('Did you pay only')} ${rs(t.fare.total)}?</h2>${note ? h`<form class="stack" data-do="paidMore" data-arg="${t.ticket}"><label class="f">${T('How much did the driver ask for?')}<input id="asked" name="asked" type="number" inputmode="numeric" min="0" max="99999" required></label><p class="err"></p><button class="btn bad">${T('Report extra charge')}</button></form>` : h`<div class="row wrap"><button class="btn grow" data-do="paidOk" data-arg="${t.ticket}">${T('Yes')}</button><button class="btn bad line grow" data-do="askMore" data-arg="${t.ticket}">${T('No, asked for more')}</button></div>`}</div>` : ''}
-      ${s === 'completed' ? t.rating ? h`<p class="warn good">${T('Thank you for rating')} ${'★'.repeat(t.rating)}</p>` : h`<div class="band"><h2>${T('How was the ride?')}</h2><div class="stars">${[1, 2, 3, 4, 5].map(n => h`<button data-do="rate" data-arg="${t.ticket} ${n}" aria-label="${n} ${T('stars')}">${STAR}</button>`)}</div></div>` : ''}
+      ${s === 'completed' ? t.rating ? h`<p class="warn good">${T('Thank you for rating')} ${'★'.repeat(t.rating)}</p>${!t.comment && !(S.reviewed || {})[t.ticket] ? reviewForm(t) : ''}` : h`<div class="band"><h2>${T('How was the ride?')}</h2><div class="stars">${[1, 2, 3, 4, 5].map(n => h`<button data-do="rate" data-arg="${t.ticket} ${n}" aria-label="${n} ${T('stars')}">${STAR}</button>`)}</div></div>` : ''}
       ${s !== 'cancelled' ? h`<div id="map" class="trip-map" aria-label="${T('Route on the map')}"></div>` : ''}
       ${ticketCard(t)}
       ${s === 'completed' ? h`<details class="card" open><summary><b>${T('Receipt')}</b></summary>${fareRows(t.fare)}<dl class="kv num"><dt><b>${T('Total')}</b></dt><dd><b>${rs(t.fare.total)}</b></dd><dt>${T('Driver')}</dt><dd>${d.name}, ${d.reg}</dd><dt>${T('Started')}</dt><dd>${when(t.startedAt)}</dd><dt>${T('Ended')}</dt><dd>${when(t.endedAt)}</dd></dl></details>` : ''}
@@ -331,3 +331,19 @@ DO.demoRide = async x => { const v = VIEWS.trip; S.demoRun = x; v.live = false;
   } finally { S.demoRun = null; v.live = true; }
   await show(true); scrollTo(0, 0); toast(T('You have reached. Here is your receipt.'));
 };
+
+/* ---------- the demo plays the ride by itself: a driver is found, you scan the auto, a 10 second drive, journey completed ---------- */
+const FLOW = {};
+const flow = t => { if (!B.demo || !t || !t.ticket) return; const k = t.ticket + ':' + t.status; if (FLOW[k]) return; FLOW[k] = 1;
+  if (t.status === 'requested') setTimeout(async () => { if (location.hash !== '#trip-' + t.ticket) { delete FLOW[k]; return; } try { await api('demoStep', { ticket: t.ticket, step: 'accept' }); toast(T('Driver found. Your auto has arrived.')); show(true); } catch { } }, 2800);
+  if (t.status === 'started') setTimeout(() => rideAnim(t.ticket), 300); };
+async function rideAnim(x) { const v = VIEWS.trip; S.demoRun = x; v.live = false;
+  try { await show(true); const t = await api('trip', { ticket: x }), msg = document.getElementById('demo-msg'), bar = document.getElementById('demo-bar'), live = document.getElementById('demo-live'), mp = document.getElementById('map');
+    if (live && mp) { mp.before(live); live.scrollIntoView({ block: 'start', behavior: 'smooth' }); await pause(500); }
+    await driveAlong(rideMap, routeLine(t), 10000, (f, left) => { if (msg) msg.textContent = T('On the way to {place}').replace('{place}', nm(t.to)) + ' · ' + T('{n} km left').replace('{n}', left.toFixed(1)); if (bar) bar.style.width = Math.round(f * 100) + '%'; });
+    await api('demoStep', { ticket: x, step: 'end' });
+  } catch (e) { toast(e.message, true); } finally { S.demoRun = null; v.live = true; }
+  await show(true); scrollTo(0, 0); toast(T('Your journey is completed')); }
+const reviewForm = t => h`<form class="card stack" data-do="review" data-arg="${t.ticket}"><label class="f">${T('Write a review')}<textarea id="rv" name="comment" maxlength="300" placeholder="${T('How was the driver and the auto?')}"></textarea></label><div class="row"><button class="btn sm">${T('Send review')}</button><button type="button" class="link" data-do="skipReview" data-arg="${t.ticket}">${T('Skip')}</button></div></form>`;
+DO.review = async (v, x) => { const t = await api('trip', { ticket: x }); await api('rate', { ticket: x, stars: t.rating, comment: v.comment }); toast(T('Thank you for the review.')); show(true); };
+DO.skipReview = x => { S.reviewed = { ...(S.reviewed || {}), [x]: 1 }; show(true); };

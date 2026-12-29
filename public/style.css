@@ -344,3 +344,27 @@ body.finding{overflow:hidden}
 .who.passenger{background:var(--okbg);color:#07512f}.who.driver{background:var(--amberbg);color:#6b4000}.who.officer{background:#dde8f7;color:#163f73}
 @media(max-width:560px){.guide-steps li{flex-wrap:wrap}.guide-steps li .grow{flex-basis:100%;padding-left:40px}}
 @media(max-width:560px){#demo .in{gap:3px;padding:6px 6px}#demo button{font-size:12.5px;padding:5px 1px;min-width:0;letter-spacing:-.01em}#demo a.guide{font-size:12.5px;padding:5px 6px}}
+
+/* driver navigation, like a ride app */
+.nav-card{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 6px 20px #14231b1a}
+.nav-banner{display:flex;align-items:center;gap:12px;background:var(--green);color:#fff;padding:14px 16px}.nav-banner b{font:700 19px/1.2 var(--head)}.nav-banner svg.i{width:34px;height:34px;flex:none}
+.nav-banner .turn{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#ffffff22;flex:none;transition:transform .3s}.nav-banner .turn svg.i{width:30px;height:30px;stroke-width:3}
+#map.nav-map{height:320px;border-radius:0}
+.nav-foot{padding:14px 16px;display:grid;gap:12px}.nav-foot .fare{font-size:30px;padding:0}
+
+/* police cards: white cards in a masonry grid, a status dot in the top-right corner */
+.pgrid{columns:3 250px;column-gap:14px}
+.pgrid>.pc{break-inside:avoid;margin:0 0 14px;width:100%}
+.pc{position:relative;display:grid;gap:5px;align-content:start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 42px 14px 16px;text-decoration:none;color:inherit;box-shadow:0 1px 2px #14231b0d;transition:box-shadow .15s,transform .15s}
+a.pc:hover{box-shadow:0 8px 22px #14231b1f;transform:translateY(-1px)}
+.sdot{position:absolute;top:14px;right:14px;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 4px #14231b1a}
+.sdot.red,.mini.red{background:#d6352a}.sdot.amber,.mini.amber{background:#e8a200}.sdot.green,.mini.green{background:#1b9a5c}.sdot.grey,.mini.grey{background:#b7c3bb}
+.pc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.slab{font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}
+.kgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(min-width:900px){.kgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kgrid .pc{min-height:118px}.k-l{font-size:13px;font-weight:700;color:var(--mute)}.kbig{font:700 32px/1.1 var(--head)}
+.counts{display:grid;gap:4px;margin-top:4px}.counts span{display:flex;align-items:center;gap:8px;font-size:14px}.mini{width:9px;height:9px;border-radius:50%;flex:none}
+.pc-ride{font-size:15px}
+.pbar{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin-top:4px}.pbar i{display:block;height:100%;background:var(--green);border-radius:3px}
+.car.drive.small i{width:30px;height:30px}.car.drive.small svg{width:22px;height:22px}
+.nav-card,.demo-live{scroll-margin-top:72px}
