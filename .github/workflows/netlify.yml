@@ -1,0 +1,46 @@
+# Keeps the Netlify site the same as this repository: every push to main is tested, built and deployed.
+# One-time setup, in this repository on GitHub: Settings → Secrets and variables → Actions → New repository secret
+#   NETLIFY_AUTH_TOKEN  a personal access token from Netlify (User settings → Applications → Personal access tokens)
+#   NETLIFY_SITE_ID     the site's ID (Netlify → your site → Site configuration → Site details → Site ID)
+# Until both secrets exist, the workflow still runs the tests and the build, and skips the deploy.
+name: Deploy to Netlify
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Build the browser-only demo
+        run: npm run online
+
+      - name: Deploy to Netlify (production)
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        run: |
+          npm install -g netlify-cli@17
+          netlify deploy --prod --no-build --dir online-demo --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" --message "GitHub ${GITHUB_SHA::7}: $(git log -1 --pretty=%s)"
+
+      - name: Deploy skipped
+        if: env.NETLIFY_AUTH_TOKEN == '' || env.NETLIFY_SITE_ID == ''
+        run: echo "::warning::Add the NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID secrets to deploy to Netlify. Tests and build passed."

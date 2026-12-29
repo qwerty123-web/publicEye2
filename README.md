@@ -66,6 +66,10 @@ To start again: Admin, Accounts, "Start the demo again".
 - **Distances** between the listed places are road distances from OpenStreetMap (OSRM, 29 December 2026), not measured on the ground. Trips to or from any other point (a hotel, a shop, a map pin or your location) are measured along the roads in public/roadnet.js. Those marked "about" are estimates: trips to or from Shivappa Nayaka Circle, which the OSRM map does not have, and points far from any road. Map data © OpenStreetMap contributors.
 - **Kannada** should be read once by a Kannada speaker.
 
+## Netlify stays the same as GitHub
+
+`.github/workflows/netlify.yml` runs on every push to `main`: it runs the tests, builds the browser-only demo (`npm run online`) and deploys it to Netlify as production. If a test fails, nothing is deployed. One-time setup in the GitHub repository, under Settings → Secrets and variables → Actions: add `NETLIFY_AUTH_TOKEN` (a personal access token from Netlify, User settings → Applications) and `NETLIFY_SITE_ID` (Netlify → your site → Site configuration → Site ID). If the Netlify site is also linked to this repository in Netlify, turn off Netlify's own builds so the site is not built twice. The workflow can also be started by hand from the Actions tab.
+
 ## Running it for real
 
 Set `DEMO=0`, `ADMIN_PHONE` and `ADMIN_PASSWORD`, use a new `DATA_DIR`, and put it behind HTTPS (needed for the in-page camera and GPS on phones). Set `PUBLIC_URL` to the site address so that QR stickers point to it. Print stickers only after that.
