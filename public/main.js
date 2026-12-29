@@ -1,0 +1,51 @@
+/* Shell: header, menu, page switching, forms and buttons. */
+'use strict';
+const $ = s => document.querySelector(s), mainEl = $('#main');
+function navFor(all) {
+  const r = B.me ? B.me.role : '';
+  if (r === 'officer' || r === 'admin') { const l = [['police', 'Dashboard', 'chart'], ['police-issues', 'Complaints', 'alert'], ['police-inspect', 'Inspect', 'scan', 1], ['police-apps', 'Approvals', 'shield'], ['police-drivers', 'Drivers and autos', 'list'], ['police-permits', 'Permits and papers', 'paper'], ['police-reports', 'Reports', 'chart'], ...(r === 'admin' ? [['admin-fares', 'Fares', 'money'], ['admin-users', 'Accounts', 'user'], ['admin-audit', 'Audit trail', 'list']] : [])]; return all ? l : desk() ? l : [...l.slice(0, 4), ['more', 'More', 'more']]; }
+  if (r === 'driver') return [['drive', T('Rides now'), 'home'], ['drive-qr', T('My QR'), 'scan', 1], ['drive-rides', T('My rides'), 'rides'], ['drive-account', T('Papers'), 'paper']];
+  return [['home', T('Book'), 'home'], ['stands', T('Stands'), 'stand'], ['scan', T('Scan'), 'scan', 1], ['rides', T('My rides'), 'rides'], ['report', T('Report'), 'alert']];
+}
+const desk = () => matchMedia('(min-width:940px)').matches;
+function chrome(name) {
+  const r = B.me && B.me.role, pol = r === 'officer' || r === 'admin'; document.body.className = 'desk'; document.documentElement.lang = lang;
+  $('#demo').innerHTML = B.demo ? h`<div class="in"><span class="lab">Demo with sample data. View as</span>${DEMO_ROLES.map(([k, n]) => h`<button data-do="as" data-arg="${k}" aria-pressed="${String(r === k || (!r && k === 'passenger'))}">${T(n)}</button>`)}</div>`.__h : '';
+  $('#foot').textContent = B.demo ? T('Hackathon demo with invented sample data. Not an official police service.') : '';
+  $('#top').innerHTML = h`<div class="in"><a class="brand" href="#${r ? start(r) : 'home'}" aria-label="Public Eye"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 34C8 19 15 12 29 12h10c7 0 10 10 13 22z" fill="#ffc629"/><path d="M6 34h47l5 13H6z" fill="#fff"/><path d="M18 20h13v12H16c0-6 0-10 2-12zM35 20h5c4 0 5 7 6 12H35z" fill="#07412a"/><circle cx="18" cy="49" r="7" fill="#07412a" stroke="#fff" stroke-width="2"/><circle cx="48" cy="49" r="7" fill="#07412a" stroke="#fff" stroke-width="2"/></svg><span>Public Eye<small>${T('Shivamogga autos')}</small></span></a>${pol ? '' : h`<button data-do="lang" lang="${lang === 'kn' ? 'en' : 'kn'}">${lang === 'kn' ? 'English' : 'ಕನ್ನಡ'}</button>`}${B.me ? h`<a class="b" href="#alerts" aria-label="${T('Notifications')}">${ic('bell')}${B.unread ? h`<span class="dot">${B.unread > 9 ? '9+' : B.unread}</span>` : ''}</a><a class="b" href="#${r === 'driver' ? 'drive-account' : 'account'}" aria-label="${T('My account')}">${ic('user')}</a>` : h`<a class="b" href="#login">${T('Log in')}</a>`}</div>`.__h;
+  const cur = name === 'police-issue' ? 'police-issues' : name === 'police-app' ? 'police-apps' : ['police-driver', 'police-sticker'].includes(name) ? 'police-drivers' : ['trip'].includes(name) ? 'rides' : ['v', 'n'].includes(name) ? 'scan' : name === 'complaints' ? 'report' : name;
+  $('#nav').innerHTML = h`${navFor().map(([k, n, i, big]) => h`<a href="#${k}" class="${big ? 'big' : ''}" ${k === cur ? raw('aria-current="page"') : ''}><i>${ic(i)}</i>${n}</a>`)}`.__h;
+}
+const parse = () => { const x = decodeURIComponent(location.hash.slice(1)) || ''; if (!x) return [B && B.me ? start(B.me.role) : 'home']; const p = x.split('-'); for (let i = p.length; i; i--) { const n = p.slice(0, i).join('-'); if (Object.hasOwn(VIEWS, n)) return [n, p.slice(i).join('-')]; } return ['home']; };
+const editing = () => { const a = document.activeElement; return a && mainEl.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); };
+/* A half-filled form is never thrown away by a live update. */
+const typed = () => [...mainEl.querySelectorAll('input:not([type=file]),textarea')].some(e => /radio|checkbox/.test(e.type) ? e.checked !== e.defaultChecked : e.value !== e.defaultValue);
+let turn = 0, shown = '', lastHtml = '';
+async function show(force) {
+  const me = ++turn; let name, arg, html, data, v;
+  try {
+    B = await api('boot'); if (me !== turn) return; [name, arg] = parse(); v = VIEWS[name]; const r = B.me && B.me.role, pol = r === 'officer' || r === 'admin';
+    if (/^(police|admin|more)/.test(name) && !pol || name === 'drive' && r !== 'driver' || /^drive-(qr|rides|account|issue)/.test(name) && r !== 'driver' || ['account', 'alerts'].includes(name) && !r) { [name, arg] = ['login']; v = VIEWS.login; }
+    if (/^admin/.test(name) && r !== 'admin') { name = 'police'; v = VIEWS.police; } if (name === 'home' && r === 'driver') { name = 'drive'; v = VIEWS.drive; } if (name === 'home' && pol) { name = 'police'; v = VIEWS.police; }
+    const key = name + '-' + (arg || '') + lang; if (!force && key === shown && (!v.live || editing() || typed())) { chrome(name); return; }
+    data = await v.load(arg); if (me !== turn) return; html = v.html(data, arg).__h; chrome(name);
+    const same = key === shown; if (same && html === lastHtml && !force) { v.after && v.live && v.after(data); return; }
+    if (!same) camStop(); const y = scrollY; mainEl.innerHTML = html; lastHtml = html; shown = key; document.title = T(v.title) + ' · Public Eye'; if (same) scrollTo(0, y); else { scrollTo(0, 0); mainEl.focus({ preventScroll: true }); }
+    v.after && v.after(data); for (const i of mainEl.querySelectorAll('img[data-file]')) api('file', { id: i.dataset.file }).then(f => { i.src = f.data; }).catch(() => { i.alt = 'Could not open this file'; });
+  } catch (e) { if (me !== turn) return; if (B) chrome(name || ''); shown = ''; if (e.code === 401 && B) { toast(T('Log in first.'), true); return go('login'); } console.error(e); mainEl.innerHTML = h`<div class="page narrow"><div class="empty"><h1>${T(e.message)}</h1><button class="btn" data-do="again">${T('Try again')}</button><a href="#home">${T('Go to the start')}</a></div></div>`.__h; }
+}
+DO.again = () => show(true); DO.lang = () => { lang = lang === 'kn' ? 'en' : 'kn'; keep('lang', lang); show(true); };
+
+/* Confirm by pressing the same button a second time. No pop-up boxes. */
+const sure = el => { if (!el.dataset.sure || el.dataset.ready) return true; el.dataset.ready = '1'; const old = el.innerHTML; el.textContent = el.dataset.sure + ' ' + T('Tap again'); setTimeout(() => { if (el.isConnected) { delete el.dataset.ready; el.innerHTML = old; } }, 4500); return false; };
+const act = async (el, fn) => { const err = el.closest('form') && el.closest('form').querySelector('.err'); if (err) err.textContent = ''; if (el.dataset.busy) return; el.dataset.busy = 1; try { await fn(); if (MODE === 'browser' || !el.closest('form')) onChange(); } catch (e) { const m = T(e.message); if (err) { err.textContent = m; err.scrollIntoView({ block: 'center' }); } else toast(m, true); if (e.code === 401) show(true); } finally { delete el.dataset.busy; } };
+document.addEventListener('click', e => { const b = e.target.closest('button[data-do],a[data-do]'); if (b) { e.preventDefault(); if (sure(b)) act(b, () => DO[b.dataset.do](b.dataset.arg || '')); return; } const s = e.target.closest('form button[data-sure]'); if (s && s.closest('form').checkValidity() && !sure(s)) e.preventDefault(); });
+document.addEventListener('submit', e => { e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f, e.submitter)); if (DO[f.dataset.do]) act(f, async () => { await DO[f.dataset.do](v, f.dataset.arg || '', f); if (f.isConnected) f.reset(); if (editing()) document.activeElement.blur(); }); });
+document.addEventListener('change', async e => {
+  const el = e.target; if (el.dataset.photo && el.files[0]) { try { photos[el.dataset.photo] = (await shrink(el.files[0])).url; const l = el.closest('.photo'); l.classList.add('ok'); l.querySelector('img,svg').outerHTML = h`<img src="${photos[el.dataset.photo]}" alt="">`.__h; l.querySelector('.hint').textContent = T('Tap to change'); } catch (x) { toast(x.message, true); } return; }
+  const k = el.dataset.set; if (!k) return; if (k === 'stand') { const d = await api('driver'); await act(el, () => api('online', { on: d.online, stand: el.value })); el.blur(); toast(T('Saved.')); } else if (k === 'doc') { S.doc = el.value; show(true); } else { const ph = $('#phone'); if (ph && ph.value) keep('phone', ph.value); S.home[k] = el.value; if (k !== 'pay') show(true); }
+});
+let soon; onChange = () => { clearTimeout(soon); soon = setTimeout(() => show(false), 60); };
+addEventListener('hashchange', () => { photos = {}; show(true); });
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ home: S.home }));
+if (hot && hot.ready) hot.ready(d => { if (d && d.home) S.home = d.home; show(true); }); else show(true);

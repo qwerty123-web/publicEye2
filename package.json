@@ -1,0 +1,8 @@
+{
+  "name": "public-eye",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prepaid auto-rickshaw booking, QR verification and Traffic Police monitoring for Shivamogga (hackathon prototype)",
+  "scripts": { "start": "node server.js", "test": "node --test", "online": "node tools/build-online.js" },
+  "engines": { "node": ">=22.13" }
+}
