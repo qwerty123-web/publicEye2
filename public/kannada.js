@@ -538,5 +538,17 @@ const KN = {
  "Skip": "ಬಿಟ್ಟುಬಿಡಿ",
  "How was the driver and the auto?": "ಚಾಲಕರು ಮತ್ತು ಆಟೋ ಹೇಗಿತ್ತು?",
  "New ride request": "ಹೊಸ ಪ್ರಯಾಣ ವಿನಂತಿ",
- "Ride ended": "ಪ್ರಯಾಣ ಮುಗಿದಿದೆ"
+ "Ride ended": "ಪ್ರಯಾಣ ಮುಗಿದಿದೆ",
+ "Where are you going?": "ನೀವು ಎಲ್ಲಿಗೆ ಹೋಗುತ್ತಿದ್ದೀರಿ?",
+ "Pickup": "ಹತ್ತುವ ಸ್ಥಳ",
+ "Saved and recent places": "ಉಳಿಸಿದ ಮತ್ತು ಇತ್ತೀಚಿನ ಸ್ಥಳಗಳು",
+ "Popular places": "ಜನಪ್ರಿಯ ಸ್ಥಳಗಳು",
+ "Auto": "ಆಟೋ",
+ "3 seats": "3 ಆಸನ",
+ "{n} min away": "{n} ನಿಮಿಷ ದೂರ",
+ "No auto free nearby": "ಹತ್ತಿರದಲ್ಲಿ ಖಾಲಿ ಆಟೋ ಇಲ್ಲ",
+ "Fare breakdown": "ದರ ವಿವರ",
+ "Pay to driver": "ಚಾಲಕರಿಗೆ ಪಾವತಿಸಿ",
+ "Book Auto": "ಆಟೋ ಬುಕ್ ಮಾಡಿ",
+ "Finding the fixed fare…": "ನಿಗದಿತ ದರ ಹುಡುಕುತ್ತಿದ್ದೇವೆ…"
 };

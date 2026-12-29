@@ -11,35 +11,24 @@ VIEWS.home = {
   title: 'Book', async load(arg) {
     const s = S.home, list = passengerOnly() ? await api('trips', { tickets: tickets() }) : []; let q = null, qerr = '';
     if (s.from && s.to) try { q = await api('quote', { from: s.from, to: s.to, luggage: s.luggage }); } catch (e) { qerr = e.message; }
-    const auto = s.auto ? await api('verify', { token: s.auto }).catch(() => null) : null, fav = B.me && B.me.role === 'passenger' ? await api('myFavourite') : null; return { live: activeRide(list), q, qerr, auto, fav };
+    const auto = s.auto ? await api('verify', { token: s.auto }).catch(() => null) : null, fav = B.me && B.me.role === 'passenger' ? await api('myFavourite') : null, favRides = !s.to && isPassenger() ? (await api('favs').catch(() => ({ rides: [] }))).rides : localRides(); return { live: activeRide(list), q, qerr, auto, fav, favRides };
   },
-  html({ live, q, qerr, auto, fav }) {
+  html({ live, q, qerr, auto, fav, favRides }) {
     const s = S.home, pl = sel => [[T('Inside Shivamogga'), false], [T('Outside the city'), true]].map(([label, out]) => h`<optgroup label="${label}">${options(B.places.filter(p => p.outside === out).map(p => [p.id, nm(p)]), sel)}</optgroup>`), gps = typeof s.from === 'object', pick = !!s.picking, target = s.picking === 'to' ? 'to' : 'from';
     const canGps = MODE === 'server' && !!navigator.geolocation;
     return h`<div class="ride">
     <div id="map" class="ride-map" aria-label="${T('Map of auto stands')}"></div>
     ${pick ? h`<div class="pin ${target}" id="pin" aria-hidden="true"><span>${target === 'to' ? T('Drop here') : T('Pickup here')}</span><i></i></div>` : ''}
     <section class="sheet" id="sheet">${canGps ? h`<button type="button" class="fab" data-do="gps" data-arg="from" aria-label="${T('Use my location')}">${ic('gps')}</button>` : ''}<span class="grip" aria-hidden="true"></span>
-      <h1>${T('Where do you want to go?')}</h1>
+      <h1 class="sr">${T('Where do you want to go?')}</h1>
       ${live ? h`<a class="warn good row" style="text-decoration:none" href="#trip-${live.ticket}"><b class="grow">${T('You have a ride now')}: ${nm(live.from)} → ${nm(live.to)}</b><span class="btn sm">${T('Open')}</span></a>` : ''}
       ${auto && auto.status === 'active' ? h`<div class="band"><div class="row wrap">${face(auto.photo, 's')}<div class="grow"><b>${T('Ride with this auto')}</b><br>${auto.name}</div>${plate(auto.reg, 1)}<button class="link" data-do="dropAuto">${T('Choose any auto')}</button></div></div>` : ''}
       <form class="stack" data-do="book" id="book-form">
-        <div class="fromto">
-          ${fieldBtn('from')}
-          <button type="button" class="swap" data-do="swap" aria-label="${T('Swap from and to')}">${ic('swap')}</button>
-          ${fieldBtn('to')}
-        </div>
-        ${pick ? h`<p class="hint">${target === 'to' ? T('Move the map to set your drop') : T('Move the map to set your pickup')}</p>` : ''}
-        ${!s.to ? h`<div class="chips">${['railway', 'mcgann', 'vinobanagar', 'jnnce'].filter(x => x !== s.from).map(x => h`<button type="button" class="chip" data-do="setTo" data-arg="${x}">${nm(byId(x))}</button>`)}</div>` : ''}
-        ${s.picking ? h`<button type="button" class="btn go wide" data-do="pickDone">${target === 'to' ? T('Confirm drop') : T('Confirm pickup')}</button>` : h`
-        ${qerr ? h`<p class="warn red">${T(qerr)}</p>` : ''}
-        ${q && q.tooFar ? h`<div class="warn red stack" style="gap:8px"><b>${T('Too far for an auto')}</b><dl class="kv num"><dt>${T('This trip')}</dt><dd>${q.fare.km} km</dd><dt>${T('Longest trip allowed')}</dt><dd>${q.maxKm} km</dd></dl><span>${T('Choose a nearer place, or take a bus or taxi.')}</span></div>` : q ? h`<div class="ticket"><div class="a"><div><b>${T('Fixed fare')}</b><br>${q.fare.km} km${q.est ? ' ' + T('(about)') : ''}</div><span class="fare">${rs(q.fare.total)}</span></div><div class="b">${fareRows(q.fare)}</div></div>
-          ${q.outside ? h`<p class="warn">${T('This place is outside the city. Only autos with a district permit will be sent.')}</p>` : ''}
-          <fieldset><legend>${T('How will you pay?')}</legend><div class="seg"><label><input type="radio" name="pay" value="prepaid" data-set="pay" ${s.pay === 'prepaid' ? raw('checked') : ''}>${T('Pay now')}<span class="hint">${T('Demo, no real money')}</span></label><label><input type="radio" name="pay" value="driver" data-set="pay" ${s.pay === 'driver' ? raw('checked') : ''}>${T('Pay the driver')}<span class="hint">${T('Cash or UPI at the end')}</span></label></div></fieldset>
-          ${minePhone() && !s.editPhone ? h`<div class="phone-line">${ic('phone')}<span class="grow">${T('Ride updates go to')} <b class="num">${minePhone()}</b></span><button type="button" class="link" data-do="editPhone">${T('Change')}</button><input type="hidden" name="phone" value="${minePhone()}"></div>` : h`<label class="f">${T('Your mobile number')}<input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" value="${minePhone()}" placeholder="${T('10 digits')}" required></label>`}
-          <p class="err"></p><button class="btn go wide">${T('Get my auto')} · ${rs(q.fare.total)}</button><p class="hint">${T('No account needed. The driver sees your number only during the ride.')}</p>` : h`<p class="hint">${T('Choose where you are going to see the fixed fare. No account needed.')}</p>`}`}
+      ${pick ? h`<div class="fromto">${fieldBtn('from')}<button type="button" class="swap" data-do="swap" aria-label="${T('Swap from and to')}">${ic('swap')}</button>${fieldBtn('to')}</div>
+        <p class="hint">${target === 'to' ? T('Move the map to set your drop') : T('Move the map to set your pickup')}</p>
+        <button type="button" class="btn go wide" data-do="pickDone">${target === 'to' ? T('Confirm drop') : T('Confirm pickup')}</button>`
+      : !s.to ? whereSheet(fav, favRides) : rideSheet(q, qerr)}
       </form>
-        ${fav ? h`<div class="card"><div class="row">${face(fav.photo, 's')}<div class="grow"><b>${T('Your favourite driver')}</b><br>${fav.name} · ${fav.reg}</div>${tag(fav.status)}</div></div>` : ''}
         </section></div>`;
   },
   after({ q }) {
@@ -347,3 +336,26 @@ async function rideAnim(x) { const v = VIEWS.trip; S.demoRun = x; v.live = false
 const reviewForm = t => h`<form class="card stack" data-do="review" data-arg="${t.ticket}"><label class="f">${T('Write a review')}<textarea id="rv" name="comment" maxlength="300" placeholder="${T('How was the driver and the auto?')}"></textarea></label><div class="row"><button class="btn sm">${T('Send review')}</button><button type="button" class="link" data-do="skipReview" data-arg="${t.ticket}">${T('Skip')}</button></div></form>`;
 DO.review = async (v, x) => { const t = await api('trip', { ticket: x }); await api('rate', { ticket: x, stars: t.rating, comment: v.comment }); toast(T('Thank you for the review.')); show(true); };
 DO.skipReview = x => { S.reviewed = { ...(S.reviewed || {}), [x]: 1 }; show(true); };
+
+/* ---------- booking sheet, laid out like a ride app ---------- */
+/* No drop yet: one big "Where are you going?" bar, the pickup under it, then saved, recent and popular places. */
+const kmFromPickup = p => { const f = ptOf(S.home.from); return f && p ? Math.round(CORE.km(f, p) * 1.3 * 10) / 10 : null; };
+const placeRow = (p, icon, action, arg) => { const k = kmFromPickup(p); return h`<button type="button" class="place-row" data-do="${action}" data-arg="${arg}">${ic(icon)}<span class="grow"><b>${nm(p)}</b><span class="mute small">${p.outside ? T('Outside the city') : T('Inside Shivamogga')}</span></span>${k != null ? h`<span class="mute small num">${k} km</span>` : ''}</button>`; };
+const whereSheet = (fav, favRides) => { const s = S.home, favs = (favRides || []).slice(0, 2), rec = recent().filter(x => typeof x === 'string' && x !== s.from).slice(0, 3), popular = ['railway', 'mcgann', 'gandhi-bazar', 'jnnce', 'vinobanagar'].filter(x => x !== s.from && !rec.includes(x)).slice(0, 5 - rec.length);
+  return h`<button type="button" class="where" data-open="to">${ic('search')}<span>${T('Where are you going?')}</span></button>
+    <button type="button" class="pickup-line" data-open="from" id="from-q"><i class="g" aria-hidden="true"></i><span class="grow"><span class="mute small">${T('Pickup')}</span><b>${nameOf('from')}</b></span><span class="link">${T('Change')}</span></button>
+    ${favs.length ? h`<div class="places"><h3>${T('Favourite rides')}</h3>${favs.map(x => h`<button type="button" class="place-row" data-do="rebook" data-arg="${x.id}">${ic('heart')}<span class="grow"><b>${nmN(x.toName)}</b><span class="mute small">${T('From')} ${nmN(x.fromName)}</span></span></button>`)}</div>` : ''}
+    <div class="places"><h3>${rec.length ? T('Saved and recent places') : T('Popular places')}</h3>${rec.map(id => placeRow(byId(id), 'clock', 'setTo', id))}${popular.map(id => placeRow(byId(id), 'mappin', 'setTo', id))}</div>
+    ${fav ? h`<div class="card"><div class="row">${face(fav.photo, 's')}<div class="grow"><b>${T('Your favourite driver')}</b><br>${fav.name} · ${fav.reg}</div>${tag(fav.status)}</div></div>` : ''}`; };
+/* Drop chosen: the route, one ride card with the fixed fare, how to pay, and Book Auto. */
+const etaText = () => { const f = ptOf(S.home.from), near = f && B.stands.filter(x => x.free > 0).map(x => CORE.km(f, x)).sort((a, b) => a - b)[0]; return near == null ? T('No auto free nearby') : T('{n} min away').replace('{n}', Math.max(2, Math.round(near * 1.35 / 20 * 60) + 1)); };
+const rideSheet = (q, qerr) => { const s = S.home;
+  return h`<div class="route-sum"><span class="rs-dots" aria-hidden="true"><i class="g"></i><i class="r"></i></span><span class="rs-ends"><button type="button" class="rs-end" data-open="from" id="from-q">${nameOf('from')}</button><button type="button" class="rs-end" data-open="to" id="to-q">${nameOf('to')}</button></span><button type="button" class="rs-swap" data-do="swap" aria-label="${T('Swap from and to')}">${ic('swap')}</button></div>
+    ${qerr ? h`<p class="warn red">${T(qerr)}</p>` : ''}
+    ${q && q.tooFar ? h`<div class="warn red stack" style="gap:8px"><b>${T('Too far for an auto')}</b><dl class="kv num"><dt>${T('This trip')}</dt><dd>${q.fare.km} km</dd><dt>${T('Longest trip allowed')}</dt><dd>${q.maxKm} km</dd></dl><span>${T('Choose a nearer place, or take a bus or taxi.')}</span></div>`
+    : q ? h`<details class="ride-opt"><summary><span class="ro-pic" aria-hidden="true">${AUTO}</span><span class="grow"><b>${T('Auto')}</b><span class="mute small">${T('Fixed fare')} · ${T('3 seats')}</span><span class="ro-eta">${etaText()}</span></span><span class="ro-price"><b class="num">${rs(q.fare.total)}</b><span class="mute small">${q.fare.km} km${q.est ? ' ' + T('(about)') : ''}</span></span></summary><div class="ro-fare"><b class="small">${T('Fare breakdown')}</b>${fareRows(q.fare)}</div></details>
+      ${q.outside ? h`<p class="warn">${T('This place is outside the city. Only autos with a district permit will be sent.')}</p>` : ''}
+      <fieldset class="pay-row"><legend class="sr">${T('How will you pay?')}</legend><label><input type="radio" name="pay" value="prepaid" data-set="pay" ${s.pay === 'prepaid' ? raw('checked') : ''}>${ic('money')}<span><b>${T('Pay now')}</b><span class="mute small">${T('Demo, no real money')}</span></span></label><label><input type="radio" name="pay" value="driver" data-set="pay" ${s.pay === 'driver' ? raw('checked') : ''}>${ic('user')}<span><b>${T('Pay to driver')}</b><span class="mute small">${T('Cash or UPI at the end')}</span></span></label></fieldset>
+      ${minePhone() && !s.editPhone ? h`<div class="phone-line">${ic('phone')}<span class="grow">${T('Ride updates go to')} <b class="num">${minePhone()}</b></span><button type="button" class="link" data-do="editPhone">${T('Change')}</button><input type="hidden" name="phone" value="${minePhone()}"></div>` : h`<label class="f">${T('Your mobile number')}<input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" value="${minePhone()}" placeholder="${T('10 digits')}" required></label>`}
+      <p class="err"></p><button class="btn go wide book-btn"><span>${T('Book Auto')}</span><span class="num">${rs(q.fare.total)}</span></button><p class="hint">${T('No account needed. The driver sees your number only during the ride.')}</p>`
+    : h`<p class="hint">${T('Finding the fixed fare…')}</p>`}`; };
