@@ -51,6 +51,8 @@ To start again: Admin, Accounts, "Start the demo again".
 - `server.js`: Node.js web server with a SQLite database in `data/`. Live updates use server-sent events. No packages to install.
 - `public/`: the screens, in plain JavaScript. Leaflet (map), jsQR (scan) and qrcode-generator are included in `public/vendor`.
 - `public/pois.js`: 397 hotels, shops, hospitals, temples, banks, colleges and areas in Shivamogga from OpenStreetMap (© OpenStreetMap contributors, ODbL), so place search works without internet and sends nothing out. Refresh it with `node tools/fetch-places.js`.
+- Place search: the app's own places and spots come first and work offline. After 3 letters it also asks the OpenStreetMap search (Photon, by Komoot) for streets, areas and buildings in Shivamogga, shown under More places. Only the typed words are sent, never the passenger's position, name or number. On the laptop server the server asks for the phone; on Netlify the browser asks directly.
+- Current location: if the passenger has already allowed location, the pickup is filled in on its own; otherwise the Current location button asks.
 - `public/roadnet.js`: the drivable roads of Shivamogga (35,500 points, one-way streets marked) from OpenStreetMap. Routes to hotels, shops, map pins and your location follow these roads, and their fare uses the road distance. Trips between the listed places keep their published distances. Refresh it with `node tools/fetch-roads.js`.
 - `npm test` checks the rules. `npm run online` makes a copy that runs without a server.
 

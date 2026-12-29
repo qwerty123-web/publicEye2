@@ -32,6 +32,7 @@ VIEWS.home = {
         </section></div>`;
   },
   after({ q }) {
+    if (!S.home.locTried && passengerOnly() && navigator.geolocation && navigator.permissions && window.isSecureContext) { S.home.locTried = 1; navigator.permissions.query({ name: 'geolocation' }).then(x => { if (x.state === 'granted' && !S.home.fromKind && !S.home.to) DO.gps('from', true); }).catch(() => { }); }
     const el = document.getElementById('map'), sheet = document.getElementById('sheet'), pin = document.getElementById('pin'), s = S.home; if (!el || !window.L) return;
     /* The part of the map that is not covered by the header, the menu or the sheet. */
     const wide = desk(), hdr = Math.round(mainEl.getBoundingClientRect().top + scrollY); document.documentElement.style.setProperty('--hdr', hdr + 'px');
@@ -90,7 +91,7 @@ function openFinder(k) {
     <div class="fd-acts">${canGps ? h`<button type="button" data-fd="gps">${ic('gps')}${T('Use my current location')}</button>` : ''}<button type="button" data-fd="map">${ic('mappin')}${T('Choose on map')}</button></div>
     <div class="fd-list" id="fd-list" role="listbox"></div>`.__h;
   document.body.append(d); document.body.classList.add('finding'); FD.el = d;
-  d.addEventListener('click', e => { const b = e.target.closest('[data-fd],[data-id],[data-poi],[data-rec]'); if (!b) return; if (b.dataset.id) return pickPlace(b.dataset.id); if (b.dataset.poi) return pickVal(FD.pois[+b.dataset.poi]); if (b.dataset.rec) return pickVal(FD.rec[+b.dataset.rec]); const a = b.dataset.fd;
+  d.addEventListener('click', e => { const b = e.target.closest('[data-fd],[data-id],[data-poi],[data-rec],[data-geo]'); if (!b) return; if (b.dataset.geo) return pickVal(FD.geo[+b.dataset.geo]); if (b.dataset.id) return pickPlace(b.dataset.id); if (b.dataset.poi) return pickVal(FD.pois[+b.dataset.poi]); if (b.dataset.rec) return pickVal(FD.rec[+b.dataset.rec]); const a = b.dataset.fd;
     if (a === 'back') return closeFinder(); const k2 = FD.k; closeFinder(); if (a === 'gps') DO.gps(k2); else if (a === 'map') DO.pickMap(k2); });
   d.addEventListener('focusin', e => { const i = e.target.closest('input[data-k]'); if (i) { FD.k = i.dataset.k; i.select(); list(); } });
   d.addEventListener('input', e => { if (e.target.closest('input[data-k]')) { e.target.dataset.typed = '1'; list(); } });
@@ -114,7 +115,7 @@ function list() {
   let all = findPlaces(q).filter(p => p.id !== other);
   if (!q && k === 'to' && from) all = all.slice().sort((x, y) => CORE.km(from, x) - CORE.km(from, y));
   const rec = q ? [] : recent().filter(x => !same(x, other)); FD.rec = rec; const pois = findPois(q, k === 'to' ? from : null).filter(o => !same(o, other)); FD.pois = pois;
-  d.querySelector('#fd-list').innerHTML = (all.length || pois.length ? h`${rec.length ? h`<h3>${T('Recent')}</h3>${rec.map((x, i) => typeof x === 'string' ? row(byId(x), 'clock') : spot(x, 'data-rec="' + i + '"', 'clock'))}` : ''}${all.length ? h`<h3>${q ? T('Places') : T('All places')}</h3>${all.map(p => row(p, 'mappin'))}` : ''}${pois.length ? h`<h3>${T('Hotels, shops and more')}</h3>${pois.map((o, i) => spot(o, 'data-poi="' + i + '"', 'mappin'))}` : ''}` : h`<p class="fd-none">${T('No place found. Try another name.')}<br>${T('Or choose the spot on the map.')}</p>`).__h;
+  d.querySelector('#fd-list').innerHTML = (all.length || pois.length ? h`${rec.length ? h`<h3>${T('Recent')}</h3>${rec.map((x, i) => typeof x === 'string' ? row(byId(x), 'clock') : spot(x, 'data-rec="' + i + '"', 'clock'))}` : ''}${all.length ? h`<h3>${q ? T('Places') : T('All places')}</h3>${all.map(p => row(p, 'mappin'))}` : ''}${pois.length ? h`<h3>${T('Hotels, shops and more')}</h3>${pois.map((o, i) => spot(o, 'data-poi="' + i + '"', 'mappin'))}` : ''}` : h`<p class="fd-none">${T('No place found. Try another name.')}<br>${T('Or choose the spot on the map.')}</p>`).__h; moreGeo(q);
 }
 const pickPlace = id => pickVal(id);
 function pickVal(v) {
@@ -132,13 +133,13 @@ DO.swap = () => { const s = S.home; if (!s.to) return; [s.from, s.to] = [s.to, s
 DO.setTo = x => { S.home.to = x; show(true); };
 DO.dropAuto = () => { S.home.auto = null; show(true); };
 /* Current location for the pickup or the drop. Browsers share it only on a secure (https) link, so a phone on the plain link is sent to the secure one. */
-DO.gps = k => { k = k === 'to' ? 'to' : 'from'; const s = S.home;
+DO.gps = (k, quiet) => { k = k === 'to' ? 'to' : 'from'; const s = S.home; quiet = quiet === true;
   if (!navigator.geolocation) return toast(T('This phone cannot share its location. Move the map instead.'), true);
   if (!window.isSecureContext) { if (B.secure) { toast(T('Opening the secure link to use your location…')); setTimeout(() => { location.href = B.secure + '/' + location.hash; }, 900); return; } return toast(T('Location works only on a secure https link. Move the map instead.'), true); }
-  toast(T('Finding you…')); navigator.geolocation.getCurrentPosition(p => { const me = { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }, [near, best] = nearest(me);
-    if (best > 10) return toast(T('You seem to be outside Shivamogga. Choose a pickup place from the list.'), true);
+  if (!quiet) toast(T('Finding you…')); navigator.geolocation.getCurrentPosition(p => { const me = { lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5) }, [near, best] = nearest(me);
+    if (best > 10) return quiet ? null : toast(T('You seem to be outside Shivamogga. Choose a pickup place from the list.'), true);
     let v = best < .3 ? near.id : me; if (v === s[k === 'to' ? 'from' : 'to']) v = me; s[k] = v; s[k + 'Kind'] = 'gps'; s.z = 16; if (s.picking === k || (k === 'from' && s.picking === true)) s.picking = false;
-    toast(T('Nearest place') + ': ' + nm(near) + ', ' + best.toFixed(1) + ' km'); show(true); }, () => toast(T('Could not find your location. Choose a place from the list.'), true), { timeout: 10000, enableHighAccuracy: true }); };
+    if (!quiet) toast(T('Nearest place') + ': ' + nm(near) + ', ' + best.toFixed(1) + ' km'); show(true); }, () => { if (!quiet) toast(T('Could not find your location. Choose a place from the list.'), true); }, { timeout: 10000, enableHighAccuracy: true }); };
 DO.book = async v => { const s = S.home; keep('phone', v.phone); addRecent(s.to); addRecent(s.from); const t = await api('book', { from: s.from, to: s.to, luggage: s.luggage, pay: s.pay, phone: v.phone, auto: s.auto }); addTicket(t.ticket); S.home = { from: 'bus-stand', to: '', pay: s.pay }; go('trip-' + t.ticket); };
 
 const standPins = go => B.stands.map(s => ({ ...s, n: s.free, text: nm(s).replace(' (KSRTC)', ''), go: go && (() => go(s)) }));
@@ -343,7 +344,7 @@ const kmFromPickup = p => { const f = ptOf(S.home.from); return f && p ? Math.ro
 const placeRow = (p, icon, action, arg) => { const k = kmFromPickup(p); return h`<button type="button" class="place-row" data-do="${action}" data-arg="${arg}">${ic(icon)}<span class="grow"><b>${nm(p)}</b><span class="mute small">${p.outside ? T('Outside the city') : T('Inside Shivamogga')}</span></span>${k != null ? h`<span class="mute small num">${k} km</span>` : ''}</button>`; };
 const whereSheet = (fav, favRides) => { const s = S.home, favs = (favRides || []).slice(0, 2), rec = recent().filter(x => typeof x === 'string' && x !== s.from).slice(0, 3), popular = ['railway', 'mcgann', 'gandhi-bazar', 'jnnce', 'vinobanagar'].filter(x => x !== s.from && !rec.includes(x)).slice(0, 5 - rec.length);
   return h`<button type="button" class="where" data-open="to">${ic('search')}<span>${T('Where are you going?')}</span></button>
-    <button type="button" class="pickup-line" data-open="from" id="from-q"><i class="g" aria-hidden="true"></i><span class="grow"><span class="mute small">${T('Pickup')}</span><b>${nameOf('from')}</b></span><span class="link">${T('Change')}</span></button>
+    <div class="pickup-line"><i class="g" aria-hidden="true"></i><button type="button" class="pl-main" data-open="from"><span class="mute small">${T('Pickup')} · <span class="pl-change">${T('Change')}</span></span><b>${nameOf('from')}</b></button>${navigator.geolocation ? h`<button type="button" class="loc-btn" data-do="gps" data-arg="from">${ic('gps')}${T('Current location')}</button>` : ''}</div>
     ${favs.length ? h`<div class="places"><h3>${T('Favourite rides')}</h3>${favs.map(x => h`<button type="button" class="place-row" data-do="rebook" data-arg="${x.id}">${ic('heart')}<span class="grow"><b>${nmN(x.toName)}</b><span class="mute small">${T('From')} ${nmN(x.fromName)}</span></span></button>`)}</div>` : ''}
     <div class="places"><h3>${rec.length ? T('Saved and recent places') : T('Popular places')}</h3>${rec.map(id => placeRow(byId(id), 'clock', 'setTo', id))}${popular.map(id => placeRow(byId(id), 'mappin', 'setTo', id))}</div>
     ${fav ? h`<div class="card"><div class="row">${face(fav.photo, 's')}<div class="grow"><b>${T('Your favourite driver')}</b><br>${fav.name} · ${fav.reg}</div>${tag(fav.status)}</div></div>` : ''}`; };
@@ -359,3 +360,21 @@ const rideSheet = (q, qerr) => { const s = S.home;
       ${minePhone() && !s.editPhone ? h`<div class="phone-line">${ic('phone')}<span class="grow">${T('Ride updates go to')} <b class="num">${minePhone()}</b></span><button type="button" class="link" data-do="editPhone">${T('Change')}</button><input type="hidden" name="phone" value="${minePhone()}"></div>` : h`<label class="f">${T('Your mobile number')}<input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" value="${minePhone()}" placeholder="${T('10 digits')}" required></label>`}
       <p class="err"></p><button class="btn go wide book-btn"><span>${T('Book Auto')}</span><span class="num">${rs(q.fare.total)}</span></button><p class="hint">${T('No account needed. The driver sees your number only during the ride.')}</p>`
     : h`<p class="hint">${T('Finding the fixed fare…')}</p>`}`; };
+
+/* ---------- search any place in Shivamogga, online, after the app's own list ---------- */
+/* Only the typed words go to the OpenStreetMap search (Photon, by Komoot): never the passenger's position, name or number. */
+const GEOC = new Map(); let geoTimer = null;
+async function geoSearch(q) { const k = flat(q); if (GEOC.has(k)) return GEOC.get(k); let raw;
+  try { raw = MODE === 'server' ? await api('geocode', { q }) : await fetch('https://photon.komoot.io/api/?limit=8&lat=13.93&lon=75.57&bbox=75.462,13.868,75.628,14.002&q=' + encodeURIComponent(q)).then(x => x.json()).then(j => (j.features || []).map(f => ({ name: f.properties.name || f.properties.street, street: f.properties.street, district: f.properties.district || f.properties.locality, city: f.properties.city, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] }))); } catch { return null; }
+  if (!raw) return null; const c = B.places[0];
+  const l = raw.filter(x => x.name && isFinite(x.lat) && CORE.km(c, x) < 9.5).map(x => ({ en: x.name, kn: x.name, lat: +(+x.lat).toFixed(5), lng: +(+x.lng).toFixed(5), poi: 'place', sub: [x.street !== x.name ? x.street : '', x.district, x.city].filter(Boolean).join(', ') }));
+  GEOC.set(k, l); return l; }
+const geoRow = (o, i) => { const f = ptOf(S.home.from), km = FD.k === 'to' && f ? Math.round(CORE.km(f, o) * 1.3 * 10) / 10 : null, far = km != null && km > B.maxKm;
+  return h`<button type="button" class="fd-item" role="option" data-geo="${i}">${ic('mappin')}<span class="grow"><b>${o.en}</b><small>${o.sub || T('Shivamogga')}${km != null ? ' · ' + T('about') + ' ' + km + ' km' : ''}</small></span>${far ? h`<span class="tag red">${T('Too far')}</span>` : ''}</button>`; };
+const moreGeo = q => { clearTimeout(geoTimer); const box = FD.el && FD.el.querySelector('#fd-list'); if (!box || String(q).trim().length < 3) return; const k = flat(q);
+  box.insertAdjacentHTML('beforeend', h`<div id="fd-geo"><p class="fd-none small">${T('Searching more places…')}</p></div>`.__h);
+  geoTimer = setTimeout(async () => { const l = await geoSearch(q), el = FD.el && FD.el.querySelector('#fd-geo'), inp = FD.el && FD.el.querySelector('#fd-' + FD.k); if (!el || !inp || flat(inp.value) !== k) return;
+    if (l === null) { el.innerHTML = h`<p class="fd-none small">${T('Online search is not available right now.')}</p>`.__h; return; }
+    const seen = new Set([...B.places.map(x => flat(x.en)), ...(FD.pois || []).map(x => flat(x.en))]), other = S.home[FD.k === 'to' ? 'from' : 'to'];
+    FD.geo = l.filter(o => !seen.has(flat(o.en)) && !same(o, other));
+    el.innerHTML = FD.geo.length ? h`<h3>${T('More places')}</h3>${FD.geo.map(geoRow)}<p class="fd-src">${T('From OpenStreetMap search')}</p>`.__h : ''; }, 450); };

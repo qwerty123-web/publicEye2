@@ -550,5 +550,11 @@ const KN = {
  "Fare breakdown": "ದರ ವಿವರ",
  "Pay to driver": "ಚಾಲಕರಿಗೆ ಪಾವತಿಸಿ",
  "Book Auto": "ಆಟೋ ಬುಕ್ ಮಾಡಿ",
- "Finding the fixed fare…": "ನಿಗದಿತ ದರ ಹುಡುಕುತ್ತಿದ್ದೇವೆ…"
+ "Finding the fixed fare…": "ನಿಗದಿತ ದರ ಹುಡುಕುತ್ತಿದ್ದೇವೆ…",
+ "Current location": "ಈಗಿನ ಸ್ಥಳ",
+ "More places": "ಇನ್ನಷ್ಟು ಸ್ಥಳಗಳು",
+ "Searching more places…": "ಇನ್ನಷ್ಟು ಸ್ಥಳಗಳನ್ನು ಹುಡುಕುತ್ತಿದ್ದೇವೆ…",
+ "Online search is not available right now.": "ಆನ್‌ಲೈನ್ ಹುಡುಕಾಟ ಈಗ ಲಭ್ಯವಿಲ್ಲ.",
+ "From OpenStreetMap search": "OpenStreetMap ಹುಡುಕಾಟದಿಂದ",
+ "Shivamogga": "ಶಿವಮೊಗ್ಗ"
 };

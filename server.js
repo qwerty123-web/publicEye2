@@ -35,8 +35,23 @@ const hits = new Map(); setInterval(() => hits.clear(), 6e4).unref();
 const streams = new Set(); app.watch(rev => { for (const r of streams) r.write('data: ' + rev + '\n\n'); }); setInterval(() => { for (const r of streams) r.write(': ok\n\n'); }, 25e3).unref();
 const send = (res, code, obj) => { res.writeHead(code, { ...HEAD, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
 let secureUrl = null;
+/* Place search beyond the app's own list: OpenStreetMap search (Photon, by Komoot), limited to Shivamogga.
+   Only the typed words are sent, never the passenger's position, name or number. Answers are kept for an hour. */
+const GEO = new Map();
+async function geocode(q) {
+  const key = q.toLowerCase(), hit = GEO.get(key); if (hit && Date.now() - hit.at < 36e5) return hit.list;
+  const r = await fetch('https://photon.komoot.io/api/?limit=8&lat=13.93&lon=75.57&bbox=75.462,13.868,75.628,14.002&q=' + encodeURIComponent(q), { headers: { 'User-Agent': 'public-eye-demo/1.0' }, signal: AbortSignal.timeout(5000) });
+  const j = await r.json(), list = (j.features || []).map(f => ({ name: f.properties.name || f.properties.street, street: f.properties.street, district: f.properties.district || f.properties.locality, city: f.properties.city, kind: f.properties.osm_value, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] })).filter(x => x.name && isFinite(x.lat));
+  if (GEO.size > 500) GEO.clear(); GEO.set(key, { at: Date.now(), list }); return list;
+}
 const handle = (req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/geocode' && req.method === 'POST') {
+    const ip = req.socket.remoteAddress, n = (hits.get(ip) || 0) + 1; hits.set(ip, n); if (n > 1500) return send(res, 429, { error: 'Too many requests. Wait a minute.' });
+    let body = ''; req.on('data', b => { body += b; if (body.length > 2000) req.destroy(); });
+    req.on('end', async () => { try { const q = String(JSON.parse(body || '{}').q || '').trim().slice(0, 80); send(res, 200, { ok: q.length < 3 ? [] : await geocode(q) }); } catch { send(res, 200, { ok: null }); } });
+    return;
+  }
   if (url.pathname === '/api/events') { res.writeHead(200, { ...HEAD, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); res.write('data: ' + app.rev + '\n\n'); streams.add(res); req.on('close', () => streams.delete(res)); return; }
   if (url.pathname.startsWith('/api/')) {
     if (req.method !== 'POST' || !String(req.headers['content-type']).startsWith('application/json')) return send(res, 405, { error: 'Use POST with JSON.' });
