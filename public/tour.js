@@ -1,0 +1,95 @@
+/* Guided demos: one for each role, played step by step with a caption, on the real screens.
+   Each step says what is shown, highlights it, and taps the buttons a person would tap. Pause, skip or close any time. */
+'use strict';
+const TOUR = { on: false, role: null, i: 0, playing: true, busy: false, steps: [], timer: null, run: 0 };
+const ROLE_NAME = { passenger: 'Passenger', driver: 'Auto driver', officer: 'Traffic Police' };
+const tw = ms => new Promise(ok => setTimeout(ok, ms));
+const tq = s => document.querySelector(s);
+const h1Is = re => () => re.test((tq('main h1') || {}).textContent || '');
+async function waitFor(test, ms = 15000) { const t0 = Date.now(); while (Date.now() - t0 < ms && TOUR.on) { const v = typeof test === 'string' ? tq(test) : test(); if (v) return v; await tw(200); } return null; }
+/* The highlight is remembered by selector, so it comes back when a live screen redraws itself. */
+const selOf = el => { if (!el || !el.classList) return null; if (el.id) return '#' + el.id; const c = [...el.classList].filter(x => x !== 'tour-hi'); return c.length ? el.tagName.toLowerCase() + '.' + c.join('.') : null; };
+function mark(target) { document.querySelectorAll('.tour-hi').forEach(e => e.classList.remove('tour-hi')); const el = typeof target === 'string' ? tq(target) : target; TOUR.hiSel = typeof target === 'string' ? target : selOf(el); if (el && el.classList) { el.classList.add('tour-hi'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return el; }
+setInterval(() => { if (!TOUR.on || !TOUR.hiSel || tq('.tour-hi')) return; try { const el = tq(TOUR.hiSel); if (el) el.classList.add('tour-hi'); } catch { } }, 600);
+async function tap(sel, pause = 800) { const el = await waitFor(sel, 9000); if (!el || !TOUR.on) return null; mark(el); await tw(pause); if (TOUR.on) el.click(); return el; }
+async function goto(hash) { if (location.hash !== '#' + hash) location.hash = hash; await tw(1300); }
+async function demoAs(role) { const r = await api('demoLogin', { role }); setToken(r.token); B = await api('boot'); }
+
+/* Start each demo from a clean state, so it always runs the same way. */
+async function freshPassenger() { const l = await api('trips', { tickets: tickets() }).catch(() => []);
+  for (const t of l) { if (t.status === 'started') await api('demoStep', { ticket: t.ticket, step: 'end' }).catch(() => { }); else if (['requested', 'accepted', 'far_ask', 'no_driver'].includes(t.status)) await api('cancel', { ticket: t.ticket }).catch(() => { }); }
+  S.home = { from: 'bus-stand', to: '', pay: 'prepaid' }; S.reviewed = {}; }
+async function freshDriver() { for (let n = 0; n < 4; n++) { const d = await api('driver'); if (d.current) { if (d.current.status === 'accepted') await api('demoGo', { ref: d.current.ref }); await api('end', { ref: d.current.ref, method: 'cash' }); continue; }
+    if (d.offer) { await api('answer', { ref: d.offer.ref, yes: false }); continue; } if (d.lastDone) { await api('rateRider', { ref: d.lastDone.ref, stars: 5 }); continue; } if (!d.online && d.status === 'active') await api('online', { on: true }); break; }
+  S.navDone = null; }
+
+const TOURS = {
+  passenger: () => [
+    { title: 'Sign in as a passenger', text: 'Ananya wants an auto. Passengers can also book without an account.', run: async () => { await demoAs('passenger'); await freshPassenger(); await goto('home'); await show(true); await tw(900); mark('.where'); } },
+    { title: 'Where are you going?', text: 'Search any place in Shivamogga, use your current location, or pick a saved, recent or popular place.', run: async () => { mark('.where'); await tw(1600); mark('.places'); } },
+    { title: 'Choose the drop', text: 'Ananya taps JNN College of Engineering.', run: async () => { await tap('.place-row[data-arg=jnnce]'); mark(await waitFor('.ride-opt')); } },
+    { title: 'A fixed fare, before booking', text: 'Set by the authority: minimum fare, then per km, night rate. Tap the card to see how it is worked out.', run: async () => { await tap('.ride-opt summary'); mark('.ride-opt'); }, hold: 5500 },
+    { title: 'Pay now or pay the driver', text: 'Prepaid in the app, or cash or UPI to the driver at the end.', run: async () => { mark('.pay-row'); } },
+    { title: 'Book Auto', text: 'One tap. Ride updates go to the number on file, which can be changed.', run: async () => { await tap('.book-btn'); mark(await waitFor('.radar', 9000)); }, hold: 1200 },
+    { title: 'Finding the nearest verified auto', text: 'Only drivers approved by the Traffic Police, with valid papers and within 5 km, are asked.', run: async () => { mark('.radar'); await waitFor(h1Is(/arrived/i), 15000); mark('.card'); } },
+    { title: 'The driver has arrived', text: 'Photo, name, rating and auto number, before getting in.', run: async () => { mark('.card'); } },
+    { title: 'Scan the QR on the auto', text: 'One scan checks that it is the right auto and that the driver is verified.', run: async () => { await tap('.band a[href="#scan"]'); const a = await waitFor(() => [...document.querySelectorAll('a[href^="#v-"]')].find(x => /My auto/.test(x.textContent))); if (a) { mark(a.closest('.band') || a); await tw(1400); mark(a); await tw(700); a.click(); } mark(await waitFor('.big-status')); } },
+    { title: 'Every detail of the driver and the auto', text: 'Verified status, photo, auto number, permit area and validity, auto type, driver ID, and every document with its expiry.', run: async () => { mark('.verify-card'); await tw(2600); mark(tq('.verify-card .list') || '.verify-card'); }, hold: 5500 },
+    { title: 'Start the ride', text: 'The auto drives the route along the real roads.', run: async () => { await tap('[data-do=startRide]'); await waitFor('.car.drive', 9000); mark('#demo-live'); await waitFor(h1Is(/completed/i), 26000); }, hold: 1200 },
+    { title: 'Journey completed', text: 'A digital receipt, and a quick check that only the fixed fare was paid.', run: async () => { mark(tq('details.card') || 'main h1'); await tw(1800); await tap('[data-do=paidOk]'); } },
+    { title: 'Rate and review', text: 'Stars and a short review help other passengers and the police.', run: async () => { const st = await waitFor(() => document.querySelectorAll('[data-do=rate]')[4]); if (st) { mark(st.closest('.band') || st); await tw(900); st.click(); }
+      const f = await waitFor('#rv', 6000); if (f) { mark(f.closest('form')); f.value = 'Polite driver, clean auto, fixed fare.'; await tw(1400); f.closest('form').querySelector('button.btn').click(); } } },
+    { title: 'Save as a favourite', text: 'Save the ride to book again in one tap, and the driver to be asked first next time.', run: async () => { await tap('[data-do=saveRide]'); await tw(700); await tap('[data-do=saveDriver]'); } },
+    { title: 'Report a problem', text: 'Overcharging, refusal, unsafe driving: linked to this ride and driver, and sent to the officer of that stand.', run: async () => { await tap('a[href^="#report-"]'); mark(await waitFor('.tiles')); }, hold: 5000 },
+    { title: 'Rides and receipts', text: 'Every ride with its receipt, any time.', run: async () => { await goto('rides'); mark('main .list'); } },
+  ],
+  driver: () => [
+    { title: 'Sign in as an auto driver', text: 'Manjunath K, verified by the Traffic Police, at City Bus Stand.', run: async () => { await demoAs('driver'); await freshDriver(); await goto('drive'); await show(true); mark(await waitFor('.duty')); } },
+    { title: 'On duty', text: 'One switch to start or stop getting rides.', run: async () => { mark('.duty'); } },
+    { title: 'A ride request arrives', text: 'Pickup, drop, distance and the fixed fare. Requests come only from within 5 km.', run: async () => { await api('demoRequest').catch(() => { }); await show(true); mark(await waitFor('.offer', 10000)); } },
+    { title: 'Accept or reject', text: 'Accept within 90 seconds, or the request goes to the next driver.', run: async () => { await tap('[data-do=answer][data-arg$=yes]'); mark(await waitFor('.nav-card')); } },
+    { title: 'Pick up the passenger', text: 'Who to pick up, where, and the route on the map.', run: async () => { mark('.nav-banner'); } },
+    { title: 'Directions to the drop', text: 'Turn-by-turn directions while the auto drives the route.', run: async () => { await tap('[data-do=drvStart]'); await waitFor('.car.drive', 9000); mark('.nav-banner'); await waitFor(() => /arrived at/i.test((tq('.nav-banner') || {}).textContent || ''), 26000); mark('.nav-foot'); }, hold: 1200 },
+    { title: 'Collect the payment', text: 'Cash or UPI for the fixed fare, or already paid in the app.', run: async () => { mark('.nav-foot'); await tw(1800); await tap('[data-do=drvEnd][data-arg$=cash], [data-do=drvEnd]'); mark(await waitFor(() => (tq('[data-do=rateRider]') || {}).closest && tq('[data-do=rateRider]').closest('section'))); } },
+    { title: 'Rate the passenger', text: 'Or report a problem with the ride to the Traffic Police.', run: async () => { const st = document.querySelectorAll('[data-do=rateRider]')[4]; if (st) { await tw(900); st.click(); } } },
+    { title: 'My QR code', text: 'Passengers and the police scan this to check the driver and the auto.', run: async () => { await goto('drive-qr'); mark(await waitFor('.sticker')); } },
+    { title: 'Rides and earnings', text: 'Every ride with its fare record.', run: async () => { await goto('drive-rides'); mark(await waitFor('main .list') || 'main .page'); } },
+    { title: 'Papers and reminders', text: 'Licence, permit, insurance, fitness and pollution, with a reminder before each one expires.', run: async () => { await goto('drive-account'); mark(await waitFor('main .card')); } },
+  ],
+  officer: () => [
+    { title: 'Sign in as Traffic Police', text: 'Officer Kavitha, in charge of three auto stands.', run: async () => { await demoAs('officer'); await goto('police'); await show(true); mark(await waitFor('.kgrid')); } },
+    { title: 'Everything at a glance', text: 'Autos on the road, open complaints, bookings today, verified drivers. The dot shows the state: red, amber or green.', run: async () => { mark('.kgrid'); } },
+    { title: 'Urgent complaints first', text: 'Unsafe driving, harassment and overcharging rise to the top.', run: async () => { mark(await waitFor('#dash-urgent', 3000) || '.kgrid'); } },
+    { title: 'Live transport', text: 'Every auto on the road and the passenger it carries, moving on the map. A red dot means the driver has an open complaint.', run: async () => { mark('#dash-live'); }, hold: 6000 },
+    { title: 'Open a complaint', text: 'The ride, the driver and the extra amount asked are already filled in.', run: async () => { await tap('#dash-urgent .pc, .dash .pgrid .pc'); mark(await waitFor('main .card')); }, hold: 5000 },
+    { title: 'Take action', text: 'Warn, fine or suspend, with remarks. The passenger is told what was done.', run: async () => { const f = await waitFor('form[data-do=actIssue]', 6000); if (!f) return; mark(f); const w = f.querySelector('input[name=action][value=warning]'); if (w) w.click();
+      const ta = f.querySelector('textarea[name=remarks]'); if (ta) ta.value = 'Warned at the stand. Charge only the fixed fare.'; await tw(2000); const b = f.querySelector('button.btn'); if (b) b.click(); await tw(1200); } },
+    { title: 'Inspect an auto by its QR', text: 'Scan the QR on any auto: Authorised or not, the permit, and every document with its expiry.', run: async () => { const g = await api('demoGuide'); await goto('police-inspect-' + g.driver.id.toLowerCase()); mark(await waitFor('.big-status')); }, hold: 5500 },
+    { title: 'An auto with expired papers', text: 'Shown as not allowed. A warning, fine or suspension can be recorded right here.', run: async () => { const g = await api('demoGuide'); if (g.expired) await goto('police-inspect-' + g.expired.id.toLowerCase()); mark(await waitFor('.big-status.red') || '.big-status'); }, hold: 5500 },
+    { title: 'Approve new drivers', text: 'Check documents and photos, then approve or ask for a fix. The oldest waiting come first.', run: async () => { await goto('police-apps'); mark(await waitFor('main .pgrid')); } },
+    { title: 'Driver records and history', text: 'Papers, complaints, violations, inspections and every action on the driver.', run: async () => { const g = await api('demoGuide'); await goto('police-driver-' + g.driver.id.toLowerCase()); mark(await waitFor('main .card')); } },
+    { title: 'Search anything', text: 'Auto number, driver name, phone, ride number or complaint number.', run: async () => { await goto('police-search'); const i = await waitFor('#psq'); if (i) { i.value = 'KA 14 ZZ 01'; i.dispatchEvent(new Event('input', { bubbles: true })); await tw(1400); mark('#pres'); } } },
+    { title: 'Reports', text: 'Rides, fares and complaints by day, hour, stand and type, with downloads for Excel.', run: async () => { await goto('police-reports'); mark(await waitFor('main .stats') || 'main .page'); } },
+  ],
+};
+
+function tourPanel() { let p = tq('#tour'); if (p) return p; p = document.createElement('div'); p.id = 'tour'; p.className = 'tour'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-live', 'polite'); document.body.append(p);
+  p.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const a = b.dataset.t;
+    if (a === 'next') tourNext(); else if (a === 'exit') stopTour(); else if (a.startsWith('role:')) startTour(a.slice(5));
+    else if (a === 'play') { TOUR.playing = !TOUR.playing; tourRender(); if (TOUR.playing) tourSchedule(); else clearTimeout(TOUR.timer); } });
+  return p; }
+function tourRender() { const p = tourPanel(), n = TOUR.steps.length, s = TOUR.steps[TOUR.i];
+  p.innerHTML = h`<div class="tour-top"><span class="tour-role">${ROLE_NAME[TOUR.role]} demo</span><span class="tour-n">Step ${TOUR.i + 1} of ${n}</span><button class="tour-x" data-t="exit" aria-label="Close the demo">×</button></div>
+    <b class="tour-title">${s.title}</b><p>${s.text}</p><span class="tour-bar"><i style="width:${Math.round((TOUR.i + 1) / n * 100)}%"></i></span>
+    <div class="tour-btns"><button data-t="play">${TOUR.playing ? 'Pause' : 'Play'}</button><button class="pri" data-t="next" ${TOUR.busy ? raw('disabled') : ''}>${TOUR.busy ? 'Showing…' : TOUR.i === n - 1 ? 'Finish' : 'Next'}</button></div>`.__h; }
+async function tourStep() { const run = ++TOUR.run, s = TOUR.steps[TOUR.i]; TOUR.busy = true; tourRender();
+  try { await s.run(); } catch (e) { console.warn('Demo step:', e); }
+  if (run !== TOUR.run || !TOUR.on) return; TOUR.busy = false; tourRender(); tourSchedule(); }
+function tourSchedule() { clearTimeout(TOUR.timer); if (!TOUR.on || !TOUR.playing || TOUR.busy) return; TOUR.timer = setTimeout(tourNext, TOUR.steps[TOUR.i].hold || 4200); }
+function tourNext() { clearTimeout(TOUR.timer); if (!TOUR.on || TOUR.busy) return; if (TOUR.i >= TOUR.steps.length - 1) return tourDone(); TOUR.i++; tourStep(); }
+function tourDone() { const p = tourPanel(), others = Object.keys(ROLE_NAME).filter(r => r !== TOUR.role); TOUR.on = false; mark(null);
+  p.innerHTML = h`<div class="tour-top"><span class="tour-role">Demo finished</span><button class="tour-x" data-t="exit" aria-label="Close">×</button></div><b class="tour-title">That was the ${ROLE_NAME[TOUR.role]} side of Public Eye.</b><p>Watch another demo, or carry on using the app.</p>
+    <div class="tour-btns">${others.map(r => h`<button data-t="role:${r}">${ROLE_NAME[r]} demo</button>`)}<button class="pri" data-t="exit">Close</button></div>`.__h; }
+function stopTour() { TOUR.hiSel = null; TOUR.on = false; TOUR.run++; clearTimeout(TOUR.timer); mark(null); const p = tq('#tour'); if (p) p.remove(); }
+function startTour(role) { if (!B || !B.demo || !TOURS[role]) return; stopTour(); closeFinder && closeFinder(); Object.assign(TOUR, { on: true, role, i: 0, playing: true, busy: false, steps: TOURS[role]() }); tourStep(); }
+DO.tour = r => startTour(r === 'admin' ? 'officer' : r);
