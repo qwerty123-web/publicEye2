@@ -81,9 +81,7 @@ async function navAnim(ref) { if (NAV[ref]) return; NAV[ref] = 1; const v = VIEW
   try { const c = (await api('driver')).current; if (!c || c.ref !== ref) return; const el = document.getElementById('map'), m = el && el._peMap, line = routeLine(c), turns = turnsOf(line);
     if (el) el.closest('.nav-card').scrollIntoView({ block: 'start', behavior: 'smooth' });
     const P = line.map(q => L.latLng(q[0], q[1])); let total = 0; for (let i = 1; i < P.length; i++) total += P[i - 1].distanceTo(P[i]);
-    await driveAlong(m, line, 10000, f => { const along = f * total, next = turns.find(x => x.at > along + 5), nx = document.getElementById('nav-next'), ds = document.getElementById('nav-dist'), tn = document.getElementById('nav-turn');
-      if (nx) nx.textContent = next ? T(next.dir) : T('Arrive at {place}').replace('{place}', nm(c.to)); if (ds) ds.textContent = T('in {m} m').replace('{m}', Math.max(0, Math.round(((next ? next.at : total) - along) / 10) * 10));
-      if (tn) tn.style.transform = 'rotate(' + (!next ? 90 : /right/i.test(next.dir) ? 180 : 0) + 'deg)'; });
+    await povRide(c, 10000, (f, left, along) => { const next = turns.find(x => x.at > along + 5); return { title: next ? T(next.dir) : T('Arrive at {place}').replace('{place}', nm(c.to)), sub: T('in {m} m').replace('{m}', Math.max(0, Math.round(((next ? next.at : along + left) - along) / 10) * 10)) }; });
     S.navDone = ref;
   } finally { v.live = true; } show(true); }
 const driverFlow = d => { if (!B.demo || d.status !== 'active') return; const c = d.current;

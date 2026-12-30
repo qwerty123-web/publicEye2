@@ -480,3 +480,45 @@ body:has(.gov) #top{display:none}
 .demo-ic{width:36px;height:36px;border-radius:50%;background:var(--okbg);color:var(--green);display:grid;place-items:center;flex:none}
 .demo-who{flex:1;min-width:0;display:grid;line-height:1.3}.demo-who .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .demo-row .btn{flex:none;min-height:38px}
+
+/* fare breakdown */
+.fare-rows dt small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.fare-rows .sub{color:var(--mute);border-top:1px dashed var(--line);padding-top:6px}
+.fare-rows .tot{font-weight:800;font-size:17px;border-top:1px solid var(--ink);padding-top:8px}
+.tk-fare{margin-top:10px}.tk-fare summary{cursor:pointer;font-weight:700;color:var(--green)}
+/* pay button and the ways to pay */
+.pay-btn{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.pay-btn svg.i{width:26px;height:26px;color:var(--green)}.pay-btn .grow{display:grid}.pay-ch{color:var(--green);font-weight:700;font-size:14px}
+.pay-sheet{position:fixed;inset:0;z-index:3000;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.ps-box{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px 20px;display:grid;gap:8px;animation:psUp .2s ease-out}
+@keyframes psUp{from{transform:translateY(40px);opacity:0}}
+.ps-box h2{margin:0 0 4px;font-size:19px}
+.ps-opt{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ps-opt .grow{display:grid}.ps-opt svg.i{width:24px;height:24px;color:var(--green)}
+.ps-dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+.ps-opt[aria-pressed=true]{border-color:var(--green);background:var(--okbg)}.ps-opt[aria-pressed=true] .ps-dot{border:6px solid var(--green)}
+/* the ride now: map, driver, QR or OTP, e-ticket */
+.ride-now{gap:12px}.ride-now h1{font-size:24px;margin:0}.ride-now .trip-map{height:46vh;min-height:260px}
+.drv-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.drv-row .face{width:58px;height:58px;border-radius:50%}
+.dr-mid{display:grid;gap:2px;min-width:0}.dr-mid b{font-size:18px;display:flex;align-items:center;gap:5px}
+.vchk{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#1b9a5c;color:#fff;flex:none}.vchk svg.i{width:12px;height:12px;stroke-width:3.4}
+.circ{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--okbg);color:var(--green);flex:none}.circ svg.i{width:22px;height:22px}
+.qr-otp{display:flex;align-items:center;gap:12px}.qr-otp .or{color:var(--mute);font-size:14px}.otp-show{display:grid;justify-items:center}.otp-show .code{font-size:24px;letter-spacing:.15em}
+/* full screen ride: follow behind the auto */
+body.pov-on{overflow:hidden}
+.pov{position:fixed;inset:0;z-index:2500;overflow:hidden;background:#cfdcd2}
+.pov-sky{position:absolute;inset:0 0 auto 0;height:34%;background:linear-gradient(#9cc8e8,#dbe9f1);z-index:0}
+.pov-stage{position:absolute;inset:0;perspective:520px;perspective-origin:50% 22%;z-index:1}
+.pov-tilt{position:absolute;left:50%;top:72%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;transform:rotateX(62deg) rotateZ(var(--rot,0deg));transform-origin:50% 50%;will-change:transform}
+.pov-map{width:100%;height:100%}.pov-map .leaflet-control-container{display:none}.pov-map .leaflet-tooltip{display:none}
+.pov::after{content:"";position:absolute;inset:0 0 auto 0;height:40%;background:linear-gradient(#dbe9f1 30%,#dbe9f100);z-index:2;pointer-events:none}
+.pov-auto{position:absolute;left:50%;top:72%;width:118px;transform:translate(-50%,-88%);z-index:3;animation:bob .5s ease-in-out infinite alternate;filter:drop-shadow(0 6px 6px #0004)}
+@keyframes bob{to{transform:translate(-50%,-90%)}}
+.pov-hud{position:absolute;top:14px;left:12px;right:12px;z-index:4;background:var(--deep);color:#fff;border-radius:16px;padding:14px 16px;display:grid;gap:2px;box-shadow:0 6px 20px #0003}.pov-title{font-size:20px}
+.pov-foot{position:absolute;left:0;right:0;bottom:0;z-index:4;background:#fff;border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;box-shadow:0 -6px 20px #0002}
+.pov-bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.pov-bar i{display:block;height:100%;width:0;background:var(--green)}
+@media (prefers-reduced-motion:reduce){.pov-auto{animation:none}}
+.dr-mid,.ps-opt .grow,.pay-btn .grow{flex:1 1 auto}
+#toast{z-index:2700}
+body:has(.tour) .pov-tilt,body:has(.tour) .pov-auto{top:52%}

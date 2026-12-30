@@ -70,7 +70,7 @@
     const more = Math.max(0, Math.round((dist - f.minKm) * 10) / 10), add = Math.round(more * f.perKm);
     const day = f.minFare + add, nightAdd = night ? Math.round(day * f.nightTimes) - day : 0;
     const bag = extra && extra.luggage ? f.luggage : 0;
-    return { km: dist, minFare: f.minFare, minKm: f.minKm, perKm: f.perKm, moreKm: more, more: add, night, nightTimes: f.nightTimes, nightAdd, luggage: bag, total: day + nightAdd + bag, fareId: f.id };
+    return { km: dist, minFare: f.minFare, minKm: f.minKm, perKm: f.perKm, moreKm: more, more: add, night, nightTimes: f.nightTimes, nightFrom: f.nightFrom, nightTo: f.nightTo, nightAdd, luggage: bag, total: day + nightAdd + bag, fareId: f.id };
   }
   const WORDS = [
     ['harassment', /harass|touch|abus|threat|misbehav|rude|shout|follow(ed|ing) me|ಕಿರುಕುಳ|ಬೆದರ|ಅಸಭ್ಯ/i],
@@ -299,7 +299,7 @@
         need(!all('trips').some(t => t.phone === phone && (LIVE.includes(t.status) || t.status === 'far_ask')), 'This mobile number already has a ride in progress. Finish or cancel it first.', 409);
         let only = null; if (a.auto) { const d = findAuto({ token: a.auto }); need(d && statusOf(d) === 'active', 'This auto is not allowed to take rides.'); need(okZone(d, q), 'This auto has a permit only inside the city. Book another auto for this trip.'); need(d.online && !busy(d.id), 'This auto is not free right now. The driver must be online.'); only = d.id; }
         const pre = a.pay === 'prepaid'; const people = Math.min(3, Math.max(1, +a.people || 1));
-        const t = { id: hex(12), share: hex(8), code: code4(), tries: 0, ref: 'SMG-' + yr() + '-' + pad(seq('trip'), 5), userId: u ? u.id : null, name: str(a.name, 60, 'Name') || (u ? u.name : 'Passenger'), phone, people, from: q.from, to: q.to, estimated: q.est, path: q.path || null, fare: q.fare, pay: { how: pre ? 'prepaid' : 'driver', state: pre ? 'paid' : 'due' }, at: now(), only, seen: only ? now() : null, declined: [], favourite: favsOf(u)[0] || null, favs: favsOf(u) };
+        const t = { id: hex(12), share: hex(8), code: code4(), tries: 0, ref: 'SMG-' + yr() + '-' + pad(seq('trip'), 5), userId: u ? u.id : null, name: str(a.name, 60, 'Name') || (u ? u.name : 'Passenger'), phone, people, from: q.from, to: q.to, estimated: q.est, path: q.path || null, fare: q.fare, pay: { how: pre ? 'prepaid' : 'driver', state: pre ? 'paid' : 'due', with: ['card', 'upi', 'cash', 'later'].includes(a.payWith) ? a.payWith : pre ? 'upi' : 'cash' }, at: now(), only, seen: only ? now() : null, declined: [], favourite: favsOf(u)[0] || null, favs: favsOf(u) };
         audit(u, 'Ride booked', t.ref, t.from.en + ' to ' + t.to.en + ', ₹' + t.fare.total); return forPassenger(offerNext(t)); }],
       /* The passenger can change their number until the ride ends. The driver gets the new one. */
       setPhone: [ANY, (a, u) => { const t = tripOf(a); need(['requested', 'accepted', 'started', 'far_ask', 'no_driver'].includes(t.status), 'The number can be changed only before the ride ends.'); const p = phoneOf(a.phone);

@@ -270,8 +270,8 @@ DO.inspectSample = async k => { const g = await api('demoGuide'), x = k === 'exp
 
 /* ---------- Traffic Police sign up, approved by the admin ---------- */
 const RANKS = ['Police Constable', 'Head Constable', 'Assistant Sub-Inspector', 'Sub-Inspector', 'Inspector', 'Deputy Superintendent of Police', 'Superintendent of Police'];
-VIEWS['officer-join'] = { title: 'Register as Traffic Police', narrow: true, load: async () => ({}), html: () => authShell(S.officerSent ? h`<div class="sent">${ic('ok')}<h1>Request sent</h1><p>The admin checks your police ID card and details. You can sign in once your account is approved.</p><ol class="gov-steps"><li class="on">Request sent</li><li>ID checked by the admin</li><li>Account ready to use</li></ol><a class="btn go wide" href="#login" data-do="officerDone">Back to sign in</a></div>`
-  : h`<h1>Register as Traffic Police</h1><p class="mute">For serving officers of the Traffic Police in Shivamogga. The admin checks your police ID before the account can be used.</p>
+VIEWS['officer-join'] = { title: 'Register as Traffic Police', narrow: true, load: async () => ({}), html: () => authShell(S.officerSent ? h`<div class="sent">${ic('ok')}<h1>Request sent</h1><p>You can sign in once the admin approves your account.</p><ol class="gov-steps"><li class="on">Request sent</li><li>ID checked by the admin</li><li>Account ready to use</li></ol><a class="btn go wide" href="#login" data-do="officerDone">Back to sign in</a></div>`
+  : h`<h1>Register as Traffic Police</h1>
   <form class="stack" data-do="officerApply">
     <fieldset class="gov-sec"><legend>1. Mobile number</legend><label class="f">Mobile number${phoneBox('ophone', 'tel')}</label>${otpBox('signup')}</fieldset>
     <fieldset class="gov-sec"><legend>2. Officer details</legend><label class="f">Full name<input id="oname2" name="name" autocomplete="name" required></label><label class="f">Official email<input id="omail" name="email" type="email" autocomplete="email" placeholder="name@department.gov.in" required></label>
