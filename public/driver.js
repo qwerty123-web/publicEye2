@@ -3,7 +3,7 @@
 const PAPER = p => h`<div class="item"><span class="grow"><b>${T(p.name)}</b><br><span class="mute small">${T('Valid till')} ${day(p.till)}</span></span><span class="tag ${p.state}">${p.left < 0 ? T('Expired') : p.left <= 30 ? p.left + ' ' + T('days left') : T('Valid')}</span></div>`;
 const statusNote = d => d.status === 'pending' ? h`<div class="big-status yellow">${ic('paper')}<h1>${T('The police are checking your papers')}</h1><p>${T('You can take rides after they approve you. We will tell you here.')}</p></div>` : d.status === 'rejected' ? h`<div class="big-status red">${ic('no')}<h1>${T('Not approved')}</h1><p>${d.reason}</p></div>` : d.status === 'suspended' ? h`<div class="big-status red">${ic('no')}<h1>${T('Your registration is suspended')}</h1><p>${d.reason}</p></div>` : d.status === 'expired' ? h`<div class="big-status yellow">${ic('alert')}<h1>${T('A document has expired')}</h1><p>${T('Send the new one to take rides again.')}</p><a class="btn" href="#drive-account">${T('Renew now')}</a></div>` : '';
 VIEWS.drive = {
-  title: 'Drive', live: true, narrow: true, load: async () => { const [d, lb] = await Promise.all([api('driver'), api('leaders')]); return { ...d, lb }; },
+  title: 'Drive', live: true, narrow: true, load: async () => { const [d, lb, work] = await Promise.all([api('driver'), api('leaders'), api('hireWork')]); return { ...d, lb, work }; },
   html(d) {
     const o = d.offer, c = d.current, pay = t => t.pay.how === 'prepaid' ? T('Already paid (demo)') : T('Collect from passenger');
     const route = t => h`<div class="place"><span class="mute">${T('From')}</span><b>${nm(t.from)}</b></div>${stopsIn(t).map((x, i) => h`<div class="place"><span class="mute">${T('Stop')} ${i + 1}</span><b>${nm(x)}</b></div>`)}<div class="place"><span class="mute">${T('To')}</span><b>${nm(t.to)}</b></div><div class="row wrap"><span class="fare">${rs(t.fare.total)}</span><span class="grow">${t.fare.km} km<br><b>${pay(t)}</b></span></div>${t.pool && t.pool.mate ? mateRow(t) : ''}`;
@@ -16,7 +16,7 @@ VIEWS.drive = {
     ${d.status === 'active' && !c && !d.online ? h`<p class="warn">${T('You are offline. Turn on Online at the top to get rides.')}</p>` : ''}
     ${(d.status === 'active' && d.online) || c ? gpsCard() : ''}
     <div class="stats"><div><b>${d.today.rides}</b>${T('rides today')}</div><div><b>${rs(d.today.money)}</b>${T('earned today')}</div><div><b>${rs(d.week.money)}</b>${T('last 7 days')}</div><div><b>${d.rating.stars || '-'}</b>${T('rating')}</div></div>
-    ${d.status === 'active' ? rankCard(d.lb) : ''}
+    ${d.status === 'active' ? h`${workLink(d.work)}${rankCard(d.lb)}` : ''}
     ${d.papers.filter(p => p.left >= 0 && p.left <= 30).map(p => h`<a class="warn row" style="text-decoration:none" href="#drive-account">${ic('alert')}<b class="grow">${T(p.name)}: ${p.left} ${T('days left')}</b>${T('Renew now')}</a>`)}
     ${d.status === 'active' && !c ? h`<button class="btn line" data-do="showQr">${ic('scan')}${T('Show my QR')}</button>` : ''}</div>`;
   },

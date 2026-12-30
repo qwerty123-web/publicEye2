@@ -3,7 +3,7 @@
 'use strict';
 const TOUR = { on: false, role: null, i: 0, playing: true, busy: false, steps: [], timer: null, run: 0 };
 const ROLE_NAME = { passenger: 'Passenger', driver: 'Auto driver', officer: 'Traffic Police' };
-const tourName = r => ROLE_NAME[r] || (r === 'share' ? 'Stops and Share auto' : 'Phone booking');
+const tourName = r => ROLE_NAME[r] || ({ share: 'Stops and Share auto', hire: 'Schedule an auto' }[r] || 'Phone booking');
 const tw = ms => new Promise(ok => setTimeout(ok, ms));
 const tq = s => document.querySelector(s);
 const h1Is = re => () => re.test((tq('main h1') || {}).textContent || '');
@@ -78,6 +78,15 @@ const TOURS = {
     { title: 'Driver scorecard', text: 'The ten lowest scores first. An officer decides what to do.', run: async () => { await goto('police-scores'); mark(await waitFor('.sc-list')); } },
     { title: 'Reports', text: 'Rides, fares and complaints by day, hour, stand and type, with downloads for Excel.', run: async () => { await goto('police-reports'); mark(await waitFor('main .stats') || 'main .page'); } },
   ],
+  hire: () => [
+    { title: 'Schedule an auto', text: 'For school runs, hospital visits or a day of work: one verified driver at fixed times.', run: async () => { await demoAs('passenger'); await freshPassenger(); for (const x of await api('hires')) if (['open', 'booked'].includes(x.status)) { if (x.visits.some(v => v.status === 'started')) await api('hireDemo', { id: x.id, step: 'end' }).catch(() => { }); await api('hireCancel', { id: x.id }).catch(() => { }); } S.hire = null; await goto('home'); await show(true); await tap('a[href="#hire"]'); mark(await waitFor('.hp')); } },
+    { title: 'An hour, a day, a week or a month', text: 'Here: one month, Monday to Saturday, two hours each morning.', run: async () => { await tap('.hp [data-arg=month]'); await waitFor('#hdays'); mark(tq('#hdays').closest('label')); } },
+    { title: 'The price is fixed first', text: 'Hours, days and the lower rate for a longer booking. Days that do not happen are not charged.', run: async () => { mark(await waitFor('.ride-opt')); }, hold: 5000 },
+    { title: 'Book it', text: 'Verified drivers who are free at all these times are asked.', run: async () => { await tap('.book-btn'); mark(await waitFor('main .band', 9000)); TOUR.hire = location.hash.slice(6); } },
+    { title: 'On the driver\'s phone', text: 'Manjunath sees the hours, the days and the full amount before he says yes.', run: async () => { await demoAs('driver'); await goto('drive-work'); await show(true); await tw(400); const b = tq('[data-do=hireAnswer][data-arg="' + TOUR.hire + ' yes"]'); mark(b ? b.closest('.offer') : 'main h1'); }, hold: 5000 },
+    { title: 'He accepts', text: 'The work is now in his list, with the first day and a button to call. Other work at the same time is blocked.', run: async () => { const b = tq('[data-do=hireAnswer][data-arg="' + TOUR.hire + ' yes"]'); if (b) b.click(); mark(await waitFor('main .card')); }, hold: 4500 },
+    { title: 'Every day has a record', text: 'The passenger gives the code each day. Any day can be skipped, and the rest can be cancelled.', run: async () => { await demoAs('passenger'); await goto('hire-' + TOUR.hire); await show(true); mark(await waitFor('.qr-otp')); }, hold: 5000 },
+  ],
   share: () => [
     { title: 'Choose where to go', text: 'City Bus Stand to JNN College of Engineering.', run: async () => { await demoAs('passenger'); await freshPassenger(); await goto('home'); await show(true); await tap('.place-row[data-arg=jnnce]'); mark(await waitFor('.route-sum')); } },
     { title: 'Add a stop on the way', text: 'Up to two stops: pick someone up, or drop something off.', run: async () => { await tap('.rs-add'); await waitFor('.finder'); await tw(700); /* the list is drawn again once the box has focus */ await tap('.finder [data-id="gandhi-bazar"]', 1200); mark(await waitFor('.rs-row.mid')); } },
@@ -114,7 +123,7 @@ async function tourStep() { const run = ++TOUR.run, s = TOUR.steps[TOUR.i]; TOUR
 function tourSchedule() { clearTimeout(TOUR.timer); if (!TOUR.on || !TOUR.playing || TOUR.busy) return; TOUR.timer = setTimeout(tourNext, TOUR.steps[TOUR.i].hold || 4200); }
 function tourNext() { clearTimeout(TOUR.timer); if (!TOUR.on || TOUR.busy) return; if (TOUR.i >= TOUR.steps.length - 1) return tourDone(); TOUR.i++; tourStep(); }
 function tourDone() { const p = tourPanel(), others = Object.keys(ROLE_NAME).filter(r => r !== TOUR.role); TOUR.on = false; mark(null);
-  p.innerHTML = h`<div class="tour-top"><span class="tour-role">Demo finished</span><button class="tour-x" data-t="exit" aria-label="Close">×</button></div><b class="tour-title">${TOUR.role === 'call' ? 'That was booking by phone call.' : TOUR.role === 'share' ? 'That was Add stop and Share auto.' : `That was the ${ROLE_NAME[TOUR.role]} side of Public Eye.`}</b><p>Watch another demo, or carry on using the app.</p>
+  p.innerHTML = h`<div class="tour-top"><span class="tour-role">Demo finished</span><button class="tour-x" data-t="exit" aria-label="Close">×</button></div><b class="tour-title">${TOUR.role === 'call' ? 'That was booking by phone call.' : TOUR.role === 'share' ? 'That was Add stop and Share auto.' : TOUR.role === 'hire' ? 'That was Schedule an auto.' : `That was the ${ROLE_NAME[TOUR.role]} side of Public Eye.`}</b><p>Watch another demo, or carry on using the app.</p>
     <div class="tour-btns">${others.map(r => h`<button data-t="role:${r}">${ROLE_NAME[r]} demo</button>`)}<button class="pri" data-t="exit">Close</button></div>`.__h; }
 function stopTour() { TOUR.hiSel = null; TOUR.on = false; TOUR.run++; clearTimeout(TOUR.timer); mark(null); const p = tq('#tour'); if (p) p.remove(); }
 function startTour(role) { if (!B || !B.demo || !TOURS[role]) return; stopTour(); closeFinder && closeFinder(); Object.assign(TOUR, { on: true, role, i: 0, playing: true, busy: false, steps: TOURS[role]() }); tourStep(); }

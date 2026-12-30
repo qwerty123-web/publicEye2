@@ -27,6 +27,10 @@ A passenger opens **Book by phone call** (no account needed), types a mobile num
 - **The 30% is a sample value.** Admin, Fares, Share auto changes it or turns it off (0). It needs approval by the transport authority.
 - **Demo.** One device: Demo next to Stops and Share auto on the sign-in page, or the button Add a sample co-passenger while waiting. Two phones: both book Share auto for the same way within 2 minutes, with different mobile numbers.
 
+## Schedule an auto
+
+A signed-in passenger books one verified driver by the hour (1 to 6), for a full day (8 hours), a week or a month, up to 60 days ahead, in day hours only. Week and month: 1 to 8 hours a day, every day, Monday to Saturday or Monday to Friday. The price is fixed first; only days that happen are charged. All free drivers with valid papers near the pickup are asked, or a saved driver first (others after 2 hours). Each day starts with the passenger's code. A driver cannot take work that clashes, and gets no normal rides from 30 minutes before. Both get a reminder an hour before. The passenger can skip a day up to 2 hours before or cancel the rest. If a driver drops out or is suspended, others are asked. Police: Scheduled autos. **Sample prices** (₹180 an hour; day 10%, week 15%, month 25% less; 10 km an hour): Admin, Fares. They need approval by the transport authority. The kilometre limit is shown but not measured, and reminders are inside the app only.
+
 ## Driver ranking
 
 Verified drivers with at least 3 ratings in the last 30 days are ranked by passenger rating. Each driver starts with five 4-star ratings in the ranking, so a few perfect ratings do not beat many good ones; the stars shown are the real average. Drivers see the best ten by rating or by performance (the driver score), their own place, and how many 5-star rides bring them one place up. Passengers open **Top rated drivers**, and the top three carry a mark on the ride page and after a scan. Nobody is shown as the worst: a driver outside the best ten sees only his or her own place.

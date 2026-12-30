@@ -635,3 +635,8 @@ details.card:not([open]){gap:0}details.card>summary{cursor:pointer;min-height:28
 .lb-stars{position:relative;display:inline-block;font-size:15px;line-height:1;color:#ccd5cf}.lb-stars::before,.lb-stars i::before{content:"★★★★★";letter-spacing:1px}.lb-stars i{position:absolute;inset:0 auto 0 0;overflow:hidden;font-style:normal;color:#e09b00;white-space:nowrap}
 .lb-row .circ.on{background:var(--green);color:#fff}.lb-tips{margin:0;padding-left:20px;display:grid;gap:6px}
 .lb-row .circ{border:0}.call-row .grow{flex:1}
+
+/* scheduled autos */
+.hp{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(min-width:700px){.hp{grid-template-columns:repeat(4,1fr)}}.two-in{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two-in>*{min-width:0}
+.step-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px}.step-row .grow{flex:1}.step-row .circ{border:0;font-size:24px;font-weight:700}.step-n{font-size:22px;min-width:28px;text-align:center}
+.hire-pol{display:block}.hire-pol summary{cursor:pointer}.hire-pol summary .grow{flex:1}
