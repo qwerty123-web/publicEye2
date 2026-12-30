@@ -85,3 +85,10 @@ test('closing an account removes the name and number from rides; sample accounts
 });
 test('an open police dashboard does not make every phone refresh again and again', () => { const x = make(), off = x.as('officer'); x.app.call('demoTraffic', {}, off); const v = x.revs(); for (let i = 0; i < 5; i++) x.app.call('demoTraffic', {}, off); assert.equal(x.revs(), v); x.app.call('complain', { cat: 'other', text: 'x', phone: '9876543210' }); assert.equal(x.revs(), v + 1); });
 test('the demo driver sign-in is never a made-up ride from the police map', () => { const x = make(); x.app.call('demoTraffic', {}, x.as('officer')); const d = x.app.call('driver', {}, x.as('driver')); assert.equal(d.name, 'Manjunath K'); assert.equal(d.current, null); });
+test('with a real driver there the demo waits for him, and alone it still plays by itself', () => {
+  const x = make(), pas = x.as('passenger'), drv = x.as('driver'), book = () => x.app.call('book', { from: 'bus-stand', to: 'jnnce' }, pas); x.app.call('online', { on: true }, drv);
+  let k = book(); assert.equal(x.app.call('trip', { ticket: k.ticket }, pas).human, false); x.app.call('cancel', { ticket: k.ticket }, pas);
+  const y = make(), p2 = y.as('passenger'), d2 = y.as('driver'); y.app.call('online', { on: true }, d2); const v = y.revs(); y.app.call('here', { tab: 'a' }, p2); y.app.call('here', { tab: 'b' }, d2); assert.equal(y.revs(), v);
+  assert.equal(y.app.call('demoRequest', {}, d2).wait, true); k = y.app.call('book', { from: 'bus-stand', to: 'jnnce' }, p2); assert.equal(y.app.call('trip', { ticket: k.ticket }, p2).human, true); assert.equal(y.app.call('driver', {}, d2).offer.ref, k.ref);
+  y.app.call('here', { tab: 'b' }); assert.equal(y.app.call('trip', { ticket: k.ticket }, p2).human, false); y.app.call('here', { tab: 'b' }, d2); y.go(21000); assert.equal(y.app.call('trip', { ticket: k.ticket }, p2).human, false);
+});

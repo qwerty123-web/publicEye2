@@ -90,7 +90,7 @@ const driverFlow = d => { if (!B.demo || d.status !== 'active') return; const c 
     /* The full-screen map opens by itself only for a ride this driver saw as accepted since signing in, never straight after sign-in. */
     const mine = c.ref + token(); if (c.status === 'accepted') S.taken = mine; else if (c.status === 'started' && S.navDone !== c.ref && S.taken === mine) navAnim(c.ref); return; }
   if (!d.online || d.offer || (d.lastDone && !(S.skipRate || {})[d.lastDone.ref]) || reqTimer) return;
-  reqTimer = setTimeout(async () => { reqTimer = null; if (!['', '#', '#drive'].includes(location.hash)) return; const r = await api('demoRequest').catch(() => null); if (r && r.ok) toast(T('New ride request')); show(true); }, 3500); };
+  reqTimer = setTimeout(async () => { reqTimer = null; if (!['', '#', '#drive'].includes(location.hash)) return; const r = await api('demoRequest').catch(() => null); if (r && r.ok) toast(T('New ride request')); /* a real passenger has the app open: leave the driver free for him, and look again later */ if (r && r.wait) { setTimeout(() => { if (['', '#', '#drive'].includes(location.hash) && B && B.me && B.me.role === 'driver') api('driver').then(driverFlow).catch(() => { }); }, 8000); return; } show(true); }, 3500); };
 { const before = VIEWS.drive.after; VIEWS.drive.after = d => { if (before) before(d); driverFlow(d); }; }
 DO.drvGo = ref => { S.taken = ref + token(); delete NAV[ref]; navAnim(ref); };
 DO.drvStart = async ref => { await api('demoGo', { ref }); S.navDone = null; show(true); };

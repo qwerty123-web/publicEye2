@@ -123,7 +123,7 @@
       return { id: d.id, name: d.name, photo: d.photo, status: s, reg: regShow(v.reg), vehicleType: v.type, stars: r.stars, ratings: r.count, trips: doneTrips(d.id).length, stand: st ? { en: st.en, kn: st.kn } : null,
         permitTill: v.permitExpiry, zone: v.zone, fuel: v.fuel, year: v.year, since: d.since || null, papers: paperList(d).map(p => ({ key: p.key, name: p.name, till: p.till, left: p.left, state: p.state })), bad: s === 'expired' ? paperList(d).filter(p => p.left < 0).map(p => ({ name: p.name, till: p.till })) : [] }; };
     const tripBase = t => ({ ref: t.ref, from: t.from, to: t.to, fare: t.fare, estimated: t.estimated, status: t.status, pay: t.pay, at: t.at, acceptedAt: t.acceptedAt, startedAt: t.startedAt, endedAt: t.endedAt, cancelledAt: t.cancelledAt, cancelReason: t.cancelReason, rating: t.rating, comment: t.comment, asked: t.asked, people: t.people, far: t.far || null, arrivedAt: t.arrivedAt || null, wait: (s => s.waitPerMin > 0 ? { free: s.waitFree, perMin: s.waitPerMin, cap: s.waitCap } : null)(setting()) });
-    const forPassenger = t => ({ ...tripBase(t), counter: !!t.counter, myPhone: t.phone, ticket: t.id, code: t.code, share: t.share, seen: !!t.seen, meter: t.meter || null, tried: (t.declined || []).length, hail: !!t.only, farAsk: t.farAsk || null, offerEnds: t.offerEnds, name: t.name, favourite: !!t.favourite,
+    const forPassenger = t => ({ ...tripBase(t), human: driverHere(t.driverId || t.offer), counter: !!t.counter, myPhone: t.phone, ticket: t.id, code: t.code, share: t.share, seen: !!t.seen, meter: t.meter || null, tried: (t.declined || []).length, hail: !!t.only, farAsk: t.farAsk || null, offerEnds: t.offerEnds, name: t.name, favourite: !!t.favourite,
       driver: t.driverId ? { ...publicDriver(db.drivers.get(t.driverId)), phone: t.status === 'accepted' || t.status === 'started' ? db.drivers.get(t.driverId).phone : undefined } : null });
     const forDriver = t => { const near = t.status === 'accepted' || t.status === 'started'; return { ...tripBase(t), path: t.path || null, riderRating: t.riderRating || null, name: t.name, phone: near ? t.phone : undefined, seen: !!t.seen, hail: !!t.only, offerEnds: t.offerEnds }; };
     const forOfficer = t => ({ ...tripBase(t), meter: t.meter || null, name: t.name, phone: mask(t.phone), driverId: t.driverId, driver: t.driverId ? db.drivers.get(t.driverId).name : '', reg: t.vehicleId ? regShow(db.vehicles.get(t.vehicleId).reg) : '' });
@@ -141,6 +141,8 @@
     /* A driver is where his last ride ended, or at his stand. Rides go to drivers within nearKm of the pickup.
        Only when nobody is that close, and the passenger agrees, a driver up to farKm away is asked (a far pickup). */
     /* Live position from the driver's phone. Kept in memory only: never written to the database, gone when he is off duty. */
+    /* Which signed-in people have the app open now, one entry for each open tab. In memory only. With a real driver there, the demo does not answer for him. */
+    const HERE = new Map(), isHere = test => demo && [...HERE.values()].some(x => now() - x.at < 20000 && test(x)), driverHere = id => { const d = id && db.drivers.get(id); return !!d && isHere(x => x.uid === d.userId); };
     const GPS = new Map(), fresh = (id, ms) => { const p = GPS.get(id); return p && now() - p.at < ms ? p : null; };
     const posOf = d => (!demoFirst(d) && fresh(d.id, 2 * MIN)) || d.pos || standOf(d.standId) || geo.stands[0];
     /* Driver score, 0 to 100: ratings first, then points off for complaints, refusals, police action and failed checks.
@@ -166,7 +168,7 @@
       const s = setting(), first = x => !t.only && !!x.d.priority && x.gap <= s.nearKm ? 1 : 0;
       return all('drivers').filter(d => d.online && statusOf(d) === 'active' && !(t.declined || []).some(x => x.id === d.id) && (!t.only || t.only === d.id) && okZone(d, t) && !busy(d.id))
         .map(d => ({ d, gap: gapOf(d, t) })).filter(x => t.only || x.gap <= s.farKm).map(x => ({ ...x, band: Math.floor(score(x.d).score / 10) }))
-        .sort((a, b) => (first(b) - first(a)) || (((t.favs || [t.favourite]).includes(b.d.id)) - ((t.favs || [t.favourite]).includes(a.d.id))) || (demoFirst(b.d) - demoFirst(a.d)) || Math.round(a.gap * 2) - Math.round(b.gap * 2) || b.band - a.band || (a.d.lastRide || 0) - (b.d.lastRide || 0));
+        .sort((a, b) => (first(b) - first(a)) || (((t.favs || [t.favourite]).includes(b.d.id)) - ((t.favs || [t.favourite]).includes(a.d.id))) || (driverHere(b.d.id) - driverHere(a.d.id)) || (demoFirst(b.d) - demoFirst(a.d)) || Math.round(a.gap * 2) - Math.round(b.gap * 2) || b.band - a.band || (a.d.lastRide || 0) - (b.d.lastRide || 0));
     }
     function offerNext(t) {
       const s = setting(), list = candidates({ ...t, status: 'x' }), near = t.only ? list : list.filter(x => x.gap <= s.nearKm), far = t.only ? [] : list.filter(x => x.gap > s.nearKm), base = plainFare(t.fare);
@@ -366,7 +368,7 @@
       demoGo: [DRV, (a, u) => { need(demo, 'Only in demo mode.', 403); const d = driverOfUser(u), t = all('trips').find(x => x.ref === a.ref && x.driverId === d.id && x.status === 'accepted'); need(t, 'No ride to start.'); audit(u, 'Demo ride: started by the driver', t.ref); return forDriver(began(put('trips', { ...t, status: 'started', startedAt: now(), startBy: 'demo' }))); }],
       rateRider: [DRV, (a, u) => { const d = driverOfUser(u), t = all('trips').find(x => x.ref === a.ref && x.driverId === d.id); need(t && t.status === 'completed', 'Rate the ride after it ends.'); const n = Math.round(+a.stars); need(n >= 1 && n <= 5, 'Choose 1 to 5 stars.'); put('trips', { ...t, riderRating: n, riderNote: str(a.note, 300, 'Comment') }); audit(u, 'Driver rated the passenger', t.ref, n + ' stars'); return { ok: 1 }; }],
       /* Demo only: a sample passenger asks the demo driver for a ride, so one phone can show the driver side. */
-      demoRequest: [DRV, (a, u) => { need(demo, 'Only in demo mode.', 403); const d = driverOfUser(u); if (statusOf(d) !== 'active' || !d.online || busy(d.id)) return { ok: 0 };
+      demoRequest: [DRV, (a, u) => { need(demo, 'Only in demo mode.', 403); const d = driverOfUser(u); if (statusOf(d) !== 'active' || !d.online || busy(d.id)) return { ok: 0 }; if (!a.tour && isHere(x => x.role === 'passenger')) return { ok: 0, wait: true };
         const at = d.pos || standOf(d.standId) || geo.stands[0], near = geo.places.filter(p => !p.outside).sort((x, y) => km(x, at) - km(y, at)), from = near[0], to = near.slice(2).filter(p => route(from, p).km <= 6)[Math.floor(Math.random() * 4)] || near[3];
         const q = quote({ from: from.id, to: to.id }), who = DEMO_RIDERS[Math.floor(Math.random() * DEMO_RIDERS.length)], pre = Math.random() < .5;
         const t = put('trips', { id: hex(12), share: hex(8), code: code4(), tries: 0, ref: 'SMG-' + yr() + '-' + pad(seq('trip'), 5), userId: null, name: who, phone: '55555' + String(10000 + Math.floor(Math.random() * 89999)), people: 1, from: q.from, to: q.to, estimated: q.est, path: q.path || null, fare: q.fare, pay: { how: pre ? 'prepaid' : 'driver', state: pre ? 'paid' : 'due' }, at: now(), only: d.id, seen: null, declined: [], favourite: null, status: 'requested', offer: d.id, offerEnds: now() + 90000 });
@@ -380,6 +382,7 @@
           const used = new Set(all('trips').filter(z => LIVE.includes(z.status)).map(z => z.name)), names = DEMO_RIDERS.filter(n => !used.has(n));
           put('trips', { id: hex(12), share: hex(8), code: code4(), tries: 0, ref: 'SMG-' + yr() + '-' + pad(seq('trip'), 5), userId: null, name: names[Math.floor(Math.random() * names.length)] || DEMO_RIDERS[0], phone: '55555' + String(10000 + Math.floor(Math.random() * 89999)), people: 1, from: q.from, to: q.to, estimated: q.est, path: q.path || null, fare: q.fare, pay: { how: 'driver', state: 'due' }, at: at - 120000, declined: [], status: 'started', driverId: d.id, vehicleId: d.vehicleId, acceptedAt: at - 90000, startedAt: at, startBy: 'traffic' }); }
         return { ok: 1 }; }],
+      here: [ANY, (a, u) => { const k = String(a.tab || '').slice(0, 40); if (!demo || !k) return { ok: 0 }; for (const [id, x] of HERE) if (now() - x.at > 60000) HERE.delete(id); if (u && (u.role === 'driver' || u.role === 'passenger') && (HERE.has(k) || HERE.size < 500)) HERE.set(k, { uid: u.id, role: u.role, at: now() }); else HERE.delete(k); return { ok: 1 }; }],
       demoStep: [ANY, a => { need(demo, 'Only in demo mode.', 403); const t = tripOf(a), step = String(a.step || '');
         if (step === 'accept') { need(['requested', 'no_driver', 'far_ask'].includes(t.status), 'This ride is not waiting.');
           let d = t.offer && db.drivers.get(t.offer); if (!d) { const l = candidates({ ...t, declined: [], only: null, status: 'x' }); d = l[0] && l[0].d; } if (!d) d = all('drivers').find(x => statusOf(x) === 'active' && !busy(x.id));
@@ -554,7 +557,7 @@
     const watchers = new Set(); const bump = () => { rev++; for (const w of watchers) w(rev); };
     let changed = false; /* did the last action write anything? Only then do the other phones refresh. */
     function run(fn) { undo = []; store.begin(); try { const r = fn(); store.commit(); changed = undo.length > 0; undo = null; return r; } catch (e) { const u = undo; undo = null; store.rollback(); for (const [c, id, old] of u.reverse()) old ? db[c].set(id, old) : db[c].delete(id); throw e; } }
-    const READ = new Set(['gps', 'where', 'wheres', 'contacts', 'scorecard', 'hotspots', 'stickers', 'impact', 'farePreview', 'myData', 'demoGuide', 'favs', 'search', 'rides', 'ride', 'myActions', 'boot', 'demoStickers', 'verify', 'quote', 'trip', 'shared', 'trips', 'myFavourite', 'myComplaints', 'track', 'driver', 'driverTrips', 'police', 'apps', 'app', 'issues', 'issue', 'drivers', 'record', 'records', 'report', 'file', 'fares', 'users', 'audit']);
+    const READ = new Set(['here', 'gps', 'where', 'wheres', 'contacts', 'scorecard', 'hotspots', 'stickers', 'impact', 'farePreview', 'myData', 'demoGuide', 'favs', 'search', 'rides', 'ride', 'myActions', 'boot', 'demoStickers', 'verify', 'quote', 'trip', 'shared', 'trips', 'myFavourite', 'myComplaints', 'track', 'driver', 'driverTrips', 'police', 'apps', 'app', 'issues', 'issue', 'drivers', 'record', 'records', 'report', 'file', 'fares', 'users', 'audit']);
     function call(name, args, token) {
       const act = Object.prototype.hasOwnProperty.call(A, name) && A[name]; need(act, 'Unknown request.', 404); args = args && typeof args === 'object' ? args : {};
       const sid = token ? opt.digest(String(token)) : null, s = sid && db.sessions.get(sid), u = s && now() - s.at < 14 * DAY ? db.users.get(s.userId) : null;
@@ -562,7 +565,7 @@
       if (READ.has(name)) return act[1](args, u, sid);
       const r = run(() => act[1](args, u, sid)); if (changed) bump(); return r;
     }
-    function fill() { GPS.clear(); for (const c of COLLS) for (const id of [...db[c].keys()]) if (c !== 'sessions') del(c, id); const d = opt.seed({ now: now(), geo, hash: opt.hash, fareFor, hex, km, CATS }); for (const c of Object.keys(d)) for (const o of d[c]) put(c, o); }
+    function fill() { GPS.clear(); HERE.clear(); for (const c of COLLS) for (const id of [...db[c].keys()]) if (c !== 'sessions') del(c, id); const d = opt.seed({ now: now(), geo, hash: opt.hash, fareFor, hex, km, CATS }); for (const c of Object.keys(d)) for (const o of d[c]) put(c, o); }
     loadAll(); if (!db.users.size) run(fill);
     return { call, tick, watch: f => { watchers.add(f); return () => watchers.delete(f); }, get rev() { return rev; }, reload: () => { loadAll(); bump(); }, _db: db };
   }

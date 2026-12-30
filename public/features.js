@@ -168,3 +168,7 @@ DO.install = async () => { if (!askInstall) return; askInstall.prompt(); await a
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => { });
 const netBar = () => { let e = document.getElementById('net'); if (navigator.onLine) { if (e) { e.remove(); if (B) show(false); } return; } if (!e) { e = document.createElement('div'); e.id = 'net'; e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = T('No internet. Showing what was already open.'); };
 addEventListener('offline', netBar); addEventListener('online', netBar);
+
+/* ---------- demo with several devices: say that this person has the app open, so the demo waits for real people ---------- */
+{ let sent, at = 0; const tab = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  if (MODE === 'server') setInterval(() => { if (!B || !B.demo || document.hidden) return; const me = token(); if (me === sent && (!me || Date.now() - at < 6000)) return; sent = me; at = Date.now(); api('here', { tab }).catch(() => { }); }, 1000); }

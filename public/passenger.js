@@ -365,15 +365,18 @@ DO.demoRide = async x => { const v = VIEWS.trip; S.demoRun = x; v.live = false;
 };
 
 /* ---------- the demo plays the ride by itself: a driver is found, you scan the auto, a 10 second drive, journey completed ---------- */
-const FLOW = {};
-const flow = t => { if (!B.demo || !t || !t.ticket) return; const k = t.ticket + ':' + t.status; if (FLOW[k]) return; FLOW[k] = 1;
-  if (t.status === 'requested') setTimeout(async () => { if (!['#trip-' + t.ticket, '#tk-' + t.ticket].includes(location.hash)) { delete FLOW[k]; return; } try { await api('demoStep', { ticket: t.ticket, step: 'accept' }); toast(T('Driver found. Your auto has arrived.')); show(true); } catch { } }, 2800);
+const FLOW = {}; let flowT = null;
+const flow = t => { if (!B.demo || !t || !t.ticket) return; const k = t.ticket + ':' + t.status; if (FLOW[k]) return;
+  /* A real driver has the app open: wait for him to accept. */
+  if (t.status === 'requested' && t.human && !TOUR.on) { clearTimeout(flowT); flowT = setTimeout(() => { if (location.hash === '#trip-' + t.ticket) api('trip', { ticket: t.ticket }).then(flow).catch(() => { }); }, 5000); return; } FLOW[k] = 1;
+  if (t.status === 'requested') setTimeout(async () => { if (!['#trip-' + t.ticket, '#tk-' + t.ticket].includes(location.hash)) { delete FLOW[k]; return; } try { if (!TOUR.on && (await api('trip', { ticket: t.ticket })).human) { delete FLOW[k]; return; } await api('demoStep', { ticket: t.ticket, step: 'accept' }); toast(T('Driver found. Your auto has arrived.')); show(true); } catch { } }, 2800);
   if (t.status === 'started') setTimeout(() => rideAnim(t.ticket), 300); };
 async function rideAnim(x) { const v = VIEWS.trip; S.demoRun = x; v.live = false;
-  try { await show(true); const t = await api('trip', { ticket: x }), msg = document.getElementById('demo-msg'), bar = document.getElementById('demo-bar'), live = document.getElementById('demo-live'), mp = document.getElementById('map');
+  let real = false; /* a real driver ends the ride himself, after he is paid */
+  try { await show(true); const t = await api('trip', { ticket: x }), msg = document.getElementById('demo-msg'), bar = document.getElementById('demo-bar'), live = document.getElementById('demo-live'), mp = document.getElementById('map'); real = t.human && !TOUR.on;
     await povRide(t, 10000, f => ({ title: T('On the way to {place}').replace('{place}', nm(t.to)), sub: f < .08 ? T('The ride has started.') : '' }));
-    await api('demoStep', { ticket: x, step: 'end' });
-  } catch (e) { toast(e.message, true); } finally { S.demoRun = null; v.live = true; }
+    if (real) return; await api('demoStep', { ticket: x, step: 'end' });
+  } catch (e) { toast(e.message, true); } finally { S.demoRun = null; v.live = true; if (real) show(true); }
   await show(true); scrollTo(0, 0); toast(T('Your journey is completed')); }
 const reviewForm = t => h`<form class="card stack" data-do="review" data-arg="${t.ticket}"><label class="f">${T('Write a review')}<textarea id="rv" name="comment" maxlength="300" placeholder="${T('How was the driver and the auto?')}"></textarea></label><div class="row"><button class="btn sm">${T('Send review')}</button><button type="button" class="link" data-do="skipReview" data-arg="${t.ticket}">${T('Skip')}</button></div></form>`;
 DO.review = async (v, x) => { const t = await api('trip', { ticket: x }); await api('rate', { ticket: x, stars: t.rating, comment: v.comment }); toast(T('Thank you for the review.')); show(true); };
