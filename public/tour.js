@@ -3,7 +3,7 @@
 'use strict';
 const TOUR = { on: false, role: null, i: 0, playing: true, busy: false, steps: [], timer: null, run: 0 };
 const ROLE_NAME = { passenger: 'Passenger', driver: 'Auto driver', officer: 'Traffic Police' };
-const tourName = r => ROLE_NAME[r] || 'Phone booking';
+const tourName = r => ROLE_NAME[r] || (r === 'share' ? 'Stops and Share auto' : 'Phone booking');
 const tw = ms => new Promise(ok => setTimeout(ok, ms));
 const tq = s => document.querySelector(s);
 const h1Is = re => () => re.test((tq('main h1') || {}).textContent || '');
@@ -18,9 +18,9 @@ async function demoAs(role) { const r = await api('demoLogin', { role }); setTok
 
 /* Start each demo from a clean state, so it always runs the same way. */
 async function freshPassenger() { const l = await api('trips', { tickets: tickets() }).catch(() => []);
-  for (const t of l) { if (t.status === 'started') await api('demoStep', { ticket: t.ticket, step: 'end' }).catch(() => { }); else if (['requested', 'accepted', 'far_ask', 'no_driver'].includes(t.status)) await api('cancel', { ticket: t.ticket }).catch(() => { }); }
+  for (const t of l) { if (t.status === 'started') await api('demoStep', { ticket: t.ticket, step: 'end' }).catch(() => { }); else if (['requested', 'accepted', 'far_ask', 'no_driver', 'pooling'].includes(t.status)) await api('cancel', { ticket: t.ticket }).catch(() => { }); }
   S.home = { from: 'bus-stand', to: '', pay: 'prepaid' }; S.reviewed = {}; }
-async function freshDriver() { for (let n = 0; n < 4; n++) { const d = await api('driver'); if (d.current) { if (d.current.status === 'accepted') await api('demoGo', { ref: d.current.ref }); await api('end', { ref: d.current.ref, method: 'cash' }); continue; }
+async function freshDriver() { for (let n = 0; n < 8; n++) { const d = await api('driver'); if (d.current) { if (d.current.status === 'accepted') await api('demoGo', { ref: d.current.ref }); await api('end', { ref: d.current.ref, method: 'cash' }); continue; }
     if (d.offer) { await api('answer', { ref: d.offer.ref, yes: false }); continue; } if (d.lastDone) { await api('rateRider', { ref: d.lastDone.ref, stars: 5 }); continue; } if (!d.online && d.status === 'active') await api('online', { on: true }); break; }
   S.navDone = null; }
 
@@ -58,6 +58,7 @@ const TOURS = {
     { title: 'My QR code', text: 'Passengers and the police scan this to check the driver and the auto.', run: async () => { await goto('drive-qr'); mark(await waitFor('.sticker')); } },
     { title: 'Rides and earnings', text: 'Every ride with its fare record.', run: async () => { await goto('drive-rides'); mark(await waitFor('main .list') || 'main .page'); } },
     { title: 'Driver score', text: 'From ratings, complaints, refusals and inspections. Between autos at the same distance, the better score is asked first.', run: async () => { await goto('drive-account'); mark(await waitFor('.score-card')); } },
+    { title: 'Driver ranking', text: 'The best rated drivers of the last 30 days, the driver\'s own place, and what it takes to go one up. The top three get a mark that passengers see.', run: async () => { await goto('drive-board'); mark(await waitFor('.lb-me')); await tw(2200); mark('main .list'); }, hold: 5000 },
     { title: 'Papers and reminders', text: 'Licence, permit, insurance, fitness and pollution, with a reminder before each one expires.', run: async () => { await goto('drive-account'); await tw(300); mark(tq('main section:not(.card) .list') ? 'main section:not(.card) .list' : 'main .card'); } },
   ],
   officer: () => [
@@ -76,6 +77,15 @@ const TOURS = {
     { title: 'Complaint hotspots', text: 'Where and when overcharging and refusals happen, so officers know where to stand and at what time.', run: async () => { await goto('police-hotspots'); mark(await waitFor('.hs-top')); }, hold: 5000 },
     { title: 'Driver scorecard', text: 'The ten lowest scores first. An officer decides what to do.', run: async () => { await goto('police-scores'); mark(await waitFor('.sc-list')); } },
     { title: 'Reports', text: 'Rides, fares and complaints by day, hour, stand and type, with downloads for Excel.', run: async () => { await goto('police-reports'); mark(await waitFor('main .stats') || 'main .page'); } },
+  ],
+  share: () => [
+    { title: 'Choose where to go', text: 'City Bus Stand to JNN College of Engineering.', run: async () => { await demoAs('passenger'); await freshPassenger(); await goto('home'); await show(true); await tap('.place-row[data-arg=jnnce]'); mark(await waitFor('.route-sum')); } },
+    { title: 'Add a stop on the way', text: 'Up to two stops: pick someone up, or drop something off.', run: async () => { await tap('.rs-add'); await waitFor('.finder'); await tw(700); /* the list is drawn again once the box has focus */ await tap('.finder [data-id="gandhi-bazar"]', 1200); mark(await waitFor('.rs-row.mid')); } },
+    { title: 'One fixed fare for the whole road', text: 'The fare and the map now go through the stop. It is still fixed before booking.', run: async () => { mark(await waitFor('.ride-opt')); }, hold: 4500 },
+    { title: 'Or share the auto', text: 'Without stops, two passengers going the same way can share one auto. Each one pays less.', run: async () => { await tap('.rs-x'); await waitFor('.rt[data-arg=pool]:not([disabled])'); await tap('.rt[data-arg=pool]'); mark(await waitFor('.rt[data-arg=pool][aria-pressed=true]')); }, hold: 4500 },
+    { title: 'Book Share Auto', text: 'The app looks for one co-passenger for two minutes. An own auto is always one tap away.', run: async () => { await tap('.book-btn'); mark(await waitFor('[data-do=poolSolo]', 9000)); } },
+    { title: 'A co-passenger is found', text: 'A sample passenger joins here. Only the first name is shown, never the phone number.', run: async () => { await tap('[data-do=demoMate]'); mark(await waitFor('.pool-card')); await waitFor(h1Is(/arrived/i), 15000); mark('.pool-card'); }, hold: 5000 },
+    { title: 'One auto, two tickets', text: 'Each passenger has an own OTP and an own fixed fare. The driver sees both.', run: async () => { mark(tq('.ticket') || '.pool-card'); }, hold: 4500 },
   ],
   call: () => [
     { title: 'Ananya calls to book', text: 'No searching and no typing places. She only needs her mobile number.', run: async () => { callClose(); S.call = null; await demoAs('passenger'); await freshPassenger(); await goto('call'); await show(true); mark(await waitFor('form[data-do=callStart]')); } },
@@ -104,7 +114,7 @@ async function tourStep() { const run = ++TOUR.run, s = TOUR.steps[TOUR.i]; TOUR
 function tourSchedule() { clearTimeout(TOUR.timer); if (!TOUR.on || !TOUR.playing || TOUR.busy) return; TOUR.timer = setTimeout(tourNext, TOUR.steps[TOUR.i].hold || 4200); }
 function tourNext() { clearTimeout(TOUR.timer); if (!TOUR.on || TOUR.busy) return; if (TOUR.i >= TOUR.steps.length - 1) return tourDone(); TOUR.i++; tourStep(); }
 function tourDone() { const p = tourPanel(), others = Object.keys(ROLE_NAME).filter(r => r !== TOUR.role); TOUR.on = false; mark(null);
-  p.innerHTML = h`<div class="tour-top"><span class="tour-role">Demo finished</span><button class="tour-x" data-t="exit" aria-label="Close">×</button></div><b class="tour-title">${TOUR.role === 'call' ? 'That was booking by phone call.' : `That was the ${ROLE_NAME[TOUR.role]} side of Public Eye.`}</b><p>Watch another demo, or carry on using the app.</p>
+  p.innerHTML = h`<div class="tour-top"><span class="tour-role">Demo finished</span><button class="tour-x" data-t="exit" aria-label="Close">×</button></div><b class="tour-title">${TOUR.role === 'call' ? 'That was booking by phone call.' : TOUR.role === 'share' ? 'That was Add stop and Share auto.' : `That was the ${ROLE_NAME[TOUR.role]} side of Public Eye.`}</b><p>Watch another demo, or carry on using the app.</p>
     <div class="tour-btns">${others.map(r => h`<button data-t="role:${r}">${ROLE_NAME[r]} demo</button>`)}<button class="pri" data-t="exit">Close</button></div>`.__h; }
 function stopTour() { TOUR.hiSel = null; TOUR.on = false; TOUR.run++; clearTimeout(TOUR.timer); mark(null); const p = tq('#tour'); if (p) p.remove(); }
 function startTour(role) { if (!B || !B.demo || !TOURS[role]) return; stopTour(); closeFinder && closeFinder(); Object.assign(TOUR, { on: true, role, i: 0, playing: true, busy: false, steps: TOURS[role]() }); tourStep(); }

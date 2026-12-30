@@ -20,6 +20,17 @@ Passengers reach it from the booking screen, from every ride in progress and fro
 
 A passenger opens **Book by phone call** (no account needed), types a mobile number and calls. Every signed-in officer's screen rings. The officer who answers gets the number filled in, asks for the pickup and the drop, and issues the e-ticket. It opens on the passenger's phone and can be sent on WhatsApp. No voice line is connected: in the demo the two people speak directly or over a normal phone call. For real use, connect a phone service to `callStart`.
 
+## Stops and Share auto
+
+- **Add stop.** After choosing the drop, the passenger can add up to two stops from the search or the map. The fixed fare, the map and the trip limit then count the whole road through them. The driver, the ticket and the police record show every stop.
+- **Share auto.** Two passengers starting within 0.8 km of each other and going the same way share one auto. Each has an own ticket, OTP and a fixed fare that is 30% lower. Nobody rides more than 1.4 times their own road plus 0.5 km. If nobody is found in 2 minutes, the passenger chooses: keep looking, or an own auto at the full fare. If one cancels after matching, the other keeps the auto and the price. The co-passenger is shown by first name only. Sharing works inside the city and without stops.
+- **The 30% is a sample value.** Admin, Fares, Share auto changes it or turns it off (0). It needs approval by the transport authority.
+- **Demo.** One device: Demo next to Stops and Share auto on the sign-in page, or the button Add a sample co-passenger while waiting. Two phones: both book Share auto for the same way within 2 minutes, with different mobile numbers.
+
+## Driver ranking
+
+Verified drivers with at least 3 ratings in the last 30 days are ranked by passenger rating. Each driver starts with five 4-star ratings in the ranking, so a few perfect ratings do not beat many good ones; the stars shown are the real average. Drivers see the best ten by rating or by performance (the driver score), their own place, and how many 5-star rides bring them one place up. Passengers open **Top rated drivers**, and the top three carry a mark on the ride page and after a scan. Nobody is shown as the worst: a driver outside the best ten sees only his or her own place.
+
 ## Live location, meter check, scores and hotspots
 
 - **Live location.** The driver turns it on under Rides now. The passenger of that ride, anyone with the shared link and the police see the auto move. The place is kept in memory only, never saved, and stops when the ride ends or the driver goes offline. Phones need the https address. A browser stops sending when the phone screen is locked. More than 30 km from Shivamogga nothing is sent; the demo then offers a sample location.

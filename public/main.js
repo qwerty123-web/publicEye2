@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s), mainEl = $('#main');
 function navFor(all) {
   const r = B.me ? B.me.role : '';
   if (r === 'officer' || r === 'admin') { const l = [['police', 'Dashboard', 'chart'], ['police-search', 'Search', 'search'], ['police-issues', 'Complaints', 'alert'], ['police-inspect', 'Inspect', 'scan', 1], ['police-apps', 'Approvals', 'shield'], ['police-counter', 'Issue e-ticket', 'paper'], ['police-rides', 'Rides', 'rides'], ['police-drivers', 'Drivers and autos', 'list'], ['police-permits', 'Permits and papers', 'paper'], ['police-scores', 'Driver scorecard', 'speed'], ['police-hotspots', 'Hotspots', 'stand'], ['police-stickers', 'QR stickers', 'scan'], ['police-reports', 'Reports', 'chart'], ['police-mine', 'My actions', 'user'], ...(r === 'admin' ? [['admin-fares', 'Fares', 'money'], ['admin-users', 'Accounts', 'user'], ['admin-audit', 'Audit trail', 'list']] : [])]; return all || desk() ? l : [['police', 'Home', 'chart'], ['police-issues', 'Complaints', 'alert'], ['police-inspect', 'Inspect', 'scan', 1], ['police-apps', 'Approvals', 'shield'], ['more', 'More', 'more']]; }
-  if (r === 'driver') return [['drive', T('Rides now'), 'home'], ['drive-qr', T('My QR'), 'scan', 1], ['drive-rides', T('My rides'), 'rides'], ['drive-account', T('Papers'), 'paper']];
+  if (r === 'driver') return [['drive', T('Rides now'), 'home'], ['drive-qr', T('My QR'), 'scan', 1], ['drive-rides', T('My rides'), 'rides'], ['drive-board', T('Ranking'), 'trophy'], ['drive-account', T('Papers'), 'paper']];
   return [['home', T('Book'), 'home'], ['stands', T('Stands'), 'stand'], ['scan', T('Scan'), 'scan', 1], ['rides', T('My rides'), 'rides'], ['report', T('Report'), 'alert']];
 }
 const desk = () => matchMedia('(min-width:940px)').matches;
@@ -27,9 +27,9 @@ async function show(force) {
   const me = ++turn; let name, arg, html, data, v; if (force) loading(true);
   try {
     B = await api('boot'); if (me !== turn) return; gpsTick(); callTick(); [name, arg] = parse(); v = VIEWS[name]; const r = B.me && B.me.role, pol = r === 'officer' || r === 'admin';
-    if (!B.me && !['login', 'join', 'driver-join', 'officer-join', 'forgot', 'v', 'n', 'scan', 'share', 'safety', 'demo-guide', 'tk', 'refused', 'terms', 'privacy', 'call'].includes(name)) { [name, arg] = ['login']; v = VIEWS.login; }
-    if (/^(police|admin|more)/.test(name) && !pol || name === 'drive' && r !== 'driver' || /^drive-(qr|rides|account|issue)/.test(name) && r !== 'driver' || ['account', 'alerts'].includes(name) && !r || name === 'contacts' && r !== 'passenger') { [name, arg] = ['login']; v = VIEWS.login; }
-    if (/^admin/.test(name) && r !== 'admin') { name = 'police'; v = VIEWS.police; } if (name === 'home' && r === 'driver') { name = 'drive'; v = VIEWS.drive; } if (pol && ['home', 'report', 'complaints', 'rides', 'stands', 'trip', 'join', 'driver-join', 'favs', 'refused', 'call'].includes(name)) { name = 'police'; v = VIEWS.police; }
+    if (!B.me && !['login', 'join', 'driver-join', 'officer-join', 'forgot', 'v', 'n', 'scan', 'share', 'safety', 'demo-guide', 'tk', 'refused', 'terms', 'privacy', 'call', 'leaders'].includes(name)) { [name, arg] = ['login']; v = VIEWS.login; }
+    if (/^(police|admin|more)/.test(name) && !pol || name === 'drive' && r !== 'driver' || /^drive-(qr|rides|account|issue|board)/.test(name) && r !== 'driver' || ['account', 'alerts'].includes(name) && !r || name === 'contacts' && r !== 'passenger') { [name, arg] = ['login']; v = VIEWS.login; }
+    if (/^admin/.test(name) && r !== 'admin') { name = 'police'; v = VIEWS.police; } if (name === 'leaders' && r === 'driver') { name = 'drive-board'; v = VIEWS[name]; } if (name === 'home' && r === 'driver') { name = 'drive'; v = VIEWS.drive; } if (pol && ['home', 'report', 'complaints', 'rides', 'stands', 'trip', 'join', 'driver-join', 'favs', 'refused', 'call'].includes(name)) { name = 'police'; v = VIEWS.police; }
     const key = name + '-' + (arg || '') + lang; if (!force && key === shown && (!v.live || editing() || typed())) { chrome(name); loading(false); return; }
     data = await v.load(arg); if (me !== turn) return; html = v.html(data, arg).__h; chrome(name);
     const same = key === shown; if (same && html === lastHtml && !force) { v.after && v.live && v.after(data); loading(false); return; }
