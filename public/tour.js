@@ -45,7 +45,7 @@ const TOURS = {
   ],
   driver: () => [
     { title: 'Sign in as an auto driver', text: 'Manjunath K, verified by the Traffic Police, at City Bus Stand.', run: async () => { await demoAs('driver'); await freshDriver(); await goto('drive'); await show(true); mark(await waitFor('.duty')); } },
-    { title: 'On duty', text: 'One switch to start or stop getting rides.', run: async () => { mark('.duty'); } },
+    { title: 'On duty', text: 'One switch to start or stop getting rides.', run: async () => { mark('.hdr-duty'); } },
     { title: 'A ride request arrives', text: 'Pickup, drop, distance and the fixed fare. Requests come only from within 5 km.', run: async () => { await api('demoRequest').catch(() => { }); await show(true); mark(await waitFor('.offer', 10000)); } },
     { title: 'Accept or reject', text: 'Accept within 90 seconds, or the request goes to the next driver.', run: async () => { await tap('[data-do=answer][data-arg$=yes]'); mark(await waitFor('.nav-card')); } },
     { title: 'Pick up the passenger', text: 'Who to pick up, where, and the route on the map.', run: async () => { mark('.nav-banner'); } },

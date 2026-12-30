@@ -133,7 +133,7 @@ DO.addOfficer = async v => { await api('addOfficer', v); toast('Account made.');
 DO.resetDemo = async () => { await api('reset'); keep('tickets', null); keep('ckeys', null); toast('Sample data is back.'); go('police'); };
 VIEWS['admin-audit'] = { title: 'Audit trail', load: () => api('audit', { q: S.aq }), html: l => h`<div class="page"><h1>Audit trail</h1><p class="mute">Who did what, and when. Lines cannot be edited in the app.</p><form class="row" data-do="findAudit"><input id="aq" name="q" value="${S.aq || ''}" placeholder="Name, auto number, action" aria-label="Search the audit trail"><button class="btn">Search</button></form><div class="list">${l.map(x => h`<div class="item"><span class="grow"><b>${x.action}</b>${x.target ? ' · ' + x.target : ''}${x.detail ? h`<br>${x.detail}` : ''}<br><span class="mute small">${when(x.at)} · ${x.by}${x.role !== 'system' ? ' (' + x.role + ')' : ''}</span></span></div>`)}</div></div>` };
 DO.findAudit = v => { S.aq = v.q; show(true); };
-VIEWS.more = { title: 'More', load: async () => ({}), html: () => h`<div class="page narrow"><h1>More</h1><div class="list">${navFor(true).map(([k, n, i]) => h`<a class="item" href="#${k}">${ic(i)}<b class="grow">${n}</b></a>`)}<a class="item" href="#account">${ic('user')}<b class="grow">My account</b></a></div></div>` };
+VIEWS.more = { title: 'More', load: async () => ({}), html: () => h`<div class="page narrow"><h1>More</h1><div class="list">${navFor(true).filter(([k]) => !['police', 'police-search', 'police-issues', 'police-inspect', 'police-apps'].includes(k)).map(([k, n, i]) => h`<a class="item" href="#${k}">${ic(i)}<b class="grow">${n}</b></a>`)}<a class="item" href="#account">${ic('user')}<b class="grow">My account</b></a></div></div>` };
 
 /* ---------- officer tools: search, ride register, case notes, history ---------- */
 const auditList = l => l.length ? h`<div class="list">${l.map(x => h`<div class="item"><span class="grow"><b>${x.action}</b>${x.detail ? h` · ${x.detail}` : ''}<br><span class="mute small">${when(x.at)} · ${x.by}${x.role && x.role !== 'system' ? ' (' + x.role + ')' : ''}${x.target ? ' · ' + x.target : ''}</span></span></div>`)}</div>` : h`<p class="mute">Nothing yet.</p>`;
@@ -222,7 +222,7 @@ const counts = (x, names) => h`<span class="counts">${[['red', 'red'], ['yellow'
 const lineOf = t => routeLine(t), SPAN = 4 * 60000;
 const rideTone = (t, d) => d.urgent.some(c => c.driverId && c.driverId === t.driverId) ? 'red' : t.status === 'started' ? 'green' : 'amber';
 VIEWS.police = {
-  title: 'Dashboard', live: true, load: async () => { if (B.demo) await api('demoTraffic').catch(() => null); const [d, r] = await Promise.all([api('police'), api('report', { days: 14 })]); return { ...d, r }; },
+  title: 'Dashboard', live: true, keepMap: true, load: async () => { if (B.demo) await api('demoTraffic').catch(() => null); const [d, r] = await Promise.all([api('police'), api('report', { days: 14 })]); return { ...d, r }; },
   html: d => { const r = d.r, urgent = d.urgent.filter(c => c.level === 'red'), peak = r.daily.reduce((a, x) => x[1] > a[1] ? x : a, r.daily[0]), riding = d.live.filter(t => t.status === 'started');
     return h`<div class="page dash">
     <div class="dash-head"><div class="grow"><h1>Traffic Police dashboard</h1><p class="mute">Shivamogga · updated ${new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</p></div><a class="btn go" href="#police-inspect">${ic('scan')}Inspect an auto</a></div>
@@ -250,12 +250,12 @@ VIEWS.police = {
       <section class="card span5"><h3>Autos online at each stand</h3><div class="list">${d.stands.map(s => h`<div class="item stand-row"><span class="grow">${s.name}</span>${meter(s.online, s.total)}<b class="num small">${s.online} of ${s.total}</b></div>`)}</div></section>
       <a class="btn line span12" href="#police-reports">${ic('chart')}More charts in Reports</a>
     </div></div>`; },
-  after(d) { const el = document.getElementById('map'); const m = drawMap(el, standPins()); if (!m || el._liveOn) return; el._liveOn = 1;
+  after(d) { const el = document.getElementById('map'); const m = drawMap(el, standPins()); if (!m) return; if (el._liveOn) { for (const c of el._cars || []) c.t = d.live.find(x => x.ref === c.t.ref) || c.t; return; } el._liveOn = 1;
     if (!m.getPane('drive')) m.createPane('drive').style.zIndex = 700;
     const cars = d.live.filter(t => t.status === 'started' && t.startedAt).map(t => { const pts = lineOf(t).map(q => L.latLng(q[0], q[1])), seg = [0]; for (let i = 1; i < pts.length; i++) seg.push(seg[i - 1] + pts[i - 1].distanceTo(pts[i]));
       L.polyline(pts, { color: '#0b5d3b', weight: 3, opacity: .45, interactive: false }).addTo(m);
       const mk = L.marker(pts[0], { pane: 'drive', icon: L.divIcon({ className: 'car drive small', html: h`<i>${CAR}</i>`.__h, iconSize: [30, 30] }), keyboard: false }).addTo(m).bindTooltip(t.reg + ' · ' + t.name, { direction: 'top', offset: [0, -14] });
-      return { t, pts, seg, mk }; });
+      return { t, pts, seg, mk }; }); el._cars = cars;
     const step = () => { if (!el.isConnected) return; for (const c of cars) { const f = Math.min(1, (Date.now() - c.t.startedAt) / SPAN), want = f * c.seg.at(-1); let i = 1; while (i < c.seg.length - 1 && c.seg[i] < want) i++;
         const a = c.pts[i - 1], b = c.pts[i] || a, k = c.seg[i] > c.seg[i - 1] ? (want - c.seg[i - 1]) / (c.seg[i] - c.seg[i - 1]) : 1; c.mk.setLatLng([a.lat + (b.lat - a.lat) * k, a.lng + (b.lng - a.lng) * k]);
         const bar = document.getElementById('lv-' + c.t.ref); if (bar) bar.style.width = Math.round(f * 100) + '%'; }

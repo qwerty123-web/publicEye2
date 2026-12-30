@@ -522,3 +522,21 @@ body.pov-on{overflow:hidden}
 .dr-mid,.ps-opt .grow,.pay-btn .grow{flex:1 1 auto}
 #toast{z-index:2700}
 body:has(.tour) .pov-tilt,body:has(.tour) .pov-auto{top:52%}
+
+/* plain brand mark */
+#top .brand .mark{width:32px;height:32px;border-radius:9px;background:var(--yellow);color:var(--deep);display:grid;place-items:center;flex:none}#top .brand .mark svg.i{width:20px;height:20px;stroke-width:2.4}
+/* driver duty switch in the middle of the top bar */
+.hdr-duty{margin:0 auto;display:flex;align-items:center;gap:7px;padding:6px 8px 6px 11px;border-radius:999px;border:1px solid #ffffff55;background:#ffffff1a;color:#fff;font-weight:700;font-size:14px;white-space:nowrap}
+.hdr-duty .dot{width:9px;height:9px;border-radius:50%;background:#c9d3cd}.hdr-duty.on .dot{background:#4ee08f}
+.hdr-duty .tgl{position:relative;width:34px;height:20px;border-radius:10px;background:#ffffff40;flex:none}.hdr-duty .tgl::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.hdr-duty.on{background:#1b9a5c;border-color:#1b9a5c}.hdr-duty.on .tgl{background:#ffffff66}.hdr-duty.on .tgl::after{left:16px}
+#top:has(.hdr-duty) .brand + .hdr-duty ~ *{flex:none}
+@media(max-width:420px){#top:has(.hdr-duty) .brand small{display:none}}
+/* fare breakdown without a picture */
+.ride-opt{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;display:grid;gap:6px}.ro-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+/* map autos are plain dots; full screen ride uses a small navigation arrow */
+.car i{display:block}.car svg{width:100%;height:100%}
+.pov-auto{width:46px;transform:translate(-50%,-50%);animation:none;filter:drop-shadow(0 3px 4px #0004)}
+#top .hdr-duty{margin:0 auto;display:flex;align-items:center;gap:7px;padding:6px 8px 6px 11px;min-height:36px;border-radius:999px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;font-weight:700;font-size:14px}
+#top .hdr-duty .hd-dot{width:9px;height:9px;border-radius:50%;background:#c9d3cd;flex:none}#top .hdr-duty.on .hd-dot{background:#7dffb5}
+#top .hdr-duty.on{background:#1b9a5c;border-color:#7dffb566}

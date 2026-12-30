@@ -129,7 +129,7 @@ const ckeys = () => keep('ckeys') || [], addKey = k => keep('ckeys', [k, ...ckey
 const go = x => { if (location.hash === '#' + x) show(true); else location.hash = x; };
 
 /* ---------- full screen ride view: the camera follows behind the auto along the road, like riding behind it ---------- */
-const REAR = raw('<svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="112" rx="50" ry="7" fill="#0006"/><rect x="14" y="88" width="16" height="22" rx="5" fill="#1c1c1c"/><rect x="90" y="88" width="16" height="22" rx="5" fill="#1c1c1c"/><path d="M22 34Q60 6 98 34L104 92H16z" fill="#1d6b3c"/><path d="M20 34Q60 4 100 34L98 48H22z" fill="#ffc629"/><path d="M30 50h60l4 22H26z" fill="#13271c"/><rect x="18" y="84" width="84" height="14" rx="4" fill="#173f28"/><rect x="45" y="76" width="30" height="12" rx="2" fill="#ffd84d" stroke="#14231b"/><rect x="21" y="78" width="14" height="7" rx="2" fill="#e8322b"/><rect x="85" y="78" width="14" height="7" rx="2" fill="#e8322b"/></svg>');
+const REAR = raw('<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fff"/><circle cx="24" cy="24" r="21" fill="none" stroke="#0003"/><path d="M24 9l11 28-11-6-11 6z" fill="#1a73e8"/></svg>');
 function povRide(t, ms, hud) {
   if (!window.L) return new Promise(ok => setTimeout(ok, ms));
   const line = routeLine(t), P = line.map(q => L.latLng(q[0], q[1])), seg = [0]; for (let i = 1; i < P.length; i++) seg.push(seg[i - 1] + P[i - 1].distanceTo(P[i])); const total = seg.at(-1) || 1;
@@ -143,7 +143,7 @@ function povRide(t, ms, hud) {
   const brg = (a, b) => Math.atan2((b.lng - a.lng) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI;
   let rot = P.length > 1 ? brg(P[0], P[1]) : 0, shut = false;
   const close = () => { if (shut) return; shut = true; box.remove(); document.body.classList.remove('pov-on'); };
-  box.querySelector('.pov-x').onclick = close;
+  box.querySelector('.pov-x').onclick = close; addEventListener('hashchange', close, { once: true });
   return new Promise(done => { const t0 = performance.now();
     const step = now => { const f = Math.min(1, (now - t0) / ms), want = f * total; let i = 1; while (i < seg.length - 1 && seg[i] < want) i++;
       const a = P[i - 1], b = P[i], k = seg[i] > seg[i - 1] ? (want - seg[i - 1]) / (seg[i] - seg[i - 1]) : 1, here = L.latLng(a.lat + (b.lat - a.lat) * k, a.lng + (b.lng - a.lng) * k);
