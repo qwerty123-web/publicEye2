@@ -143,6 +143,8 @@
     /* Live position from the driver's phone. Kept in memory only: never written to the database, gone when he is off duty. */
     /* Which signed-in people have the app open now, one entry for each open tab. In memory only. With a real driver there, the demo does not answer for him. */
     const HERE = new Map(), isHere = test => demo && [...HERE.values()].some(x => now() - x.at < 20000 && test(x)), driverHere = id => { const d = id && db.drivers.get(id); return !!d && isHere(x => x.uid === d.userId); };
+    /* Phone bookings that are ringing or in progress. In memory only. A call ends when the caller's phone stops answering. */
+    const CALLS = new Map(), callOn = c => c && (c.state === 'ring' || c.state === 'talk') && now() - c.beat < 15000, callEnd = (c, state) => { c.state = state; c.beat = now(); bump(); };
     const GPS = new Map(), fresh = (id, ms) => { const p = GPS.get(id); return p && now() - p.at < ms ? p : null; };
     const posOf = d => (!demoFirst(d) && fresh(d.id, 2 * MIN)) || d.pos || standOf(d.standId) || geo.stands[0];
     /* Driver score, 0 to 100: ratings first, then points off for complaints, refusals, police action and failed checks.
@@ -346,16 +348,25 @@
         const pre = a.pay === 'prepaid'; const people = Math.min(3, Math.max(1, +a.people || 1));
         const t = { id: hex(12), share: hex(8), code: code4(), tries: 0, ref: 'SMG-' + yr() + '-' + pad(seq('trip'), 5), userId: u ? u.id : null, name: str(a.name, 60, 'Name') || (u ? u.name : 'Passenger'), phone, people, from: q.from, to: q.to, estimated: q.est, path: q.path || null, fare: q.fare, pay: { how: pre ? 'prepaid' : 'driver', state: pre ? 'paid' : 'due', with: ['card', 'upi', 'cash', 'later'].includes(a.payWith) ? a.payWith : pre ? 'upi' : 'cash' }, at: now(), only, seen: only ? now() : null, declined: [], favourite: favsOf(u)[0] || null, favs: favsOf(u) };
         audit(u, 'Ride booked', t.ref, t.from.en + ' to ' + t.to.en + ', ₹' + t.fare.total); return forPassenger(offerNext(t)); }],
+      /* Book by phone call: the passenger rings, an officer answers and issues the e-ticket. */
+      callStart: [ANY, a => { const phone = phoneOf(a.phone), name = str(a.name, 60, 'Name'); for (const [id, c] of CALLS) if (now() - c.beat > 60000 || (c.phone === phone && c.state === 'ring')) CALLS.delete(id);
+        need(![...CALLS.values()].some(c => c.phone === phone && callOn(c)), 'This number is already on a call.'); need([...CALLS.values()].filter(callOn).length < 20, 'All lines are busy. Try again in a minute.');
+        const c = { id: hex(12), phone, name, at: now(), beat: now(), state: 'ring', by: null, byId: null, since: null, ticket: null }; CALLS.set(c.id, c); bump(); return { id: c.id }; }],
+      callState: [ANY, a => { const c = CALLS.get(String(a.id || '')); if (!c) return { state: 'over', secs: 0 }; if (callOn(c)) { if (a.end) callEnd(c, 'over'); else c.beat = now(); } else if (c.state !== 'done') c.state = 'over'; return { state: c.state, by: c.by, secs: Math.round((now() - (c.since || c.at)) / 1000), ticket: c.ticket }; }],
+      calls: [POL, (a, u) => [...CALLS.values()].filter(c => callOn(c) && (c.state === 'ring' || c.byId === u.id)).map(c => ({ id: c.id, state: c.state, phone: c.phone, name: c.name, secs: Math.round((now() - (c.since || c.at)) / 1000) }))],
+      callAnswer: [POL, (a, u) => { const c = CALLS.get(String(a.id || '')); need(callOn(c), 'The caller hung up.'); need(c.state === 'ring', 'Another officer has answered.'); Object.assign(c, { state: 'talk', by: u.name, byId: u.id, since: now() }); bump(); return { id: c.id, phone: c.phone, name: c.name }; }],
+      callHang: [POL, (a, u) => { const c = CALLS.get(String(a.id || '')); if (callOn(c) && c.byId === u.id) callEnd(c, 'over'); return { ok: 1 }; }],
       /* Prepaid counter: a Traffic Police officer or admin issues an e-ticket for a passenger's mobile (WhatsApp) number. The fare is paid at the counter. */
-      counterBook: [POL, (a, u) => { const phone = phoneOf(a.phone), w = ['cash', 'upi', 'card'].includes(a.payWith) ? a.payWith : 'cash';
-        const res = A.book[1]({ from: a.from, to: a.to, phone, name: a.name, luggage: a.luggage, pay: 'prepaid', payWith: w }, null), t = db.trips.get(res.ticket);
+      counterBook: [POL, (a, u) => { const phone = phoneOf(a.phone), cl = a.call ? CALLS.get(String(a.call)) : null, later = a.payWith === 'driver', w = ['cash', 'upi', 'card'].includes(a.payWith) ? a.payWith : 'cash';
+        const res = A.book[1]({ from: a.from, to: a.to, phone, name: a.name, luggage: a.luggage, pay: later ? 'driver' : 'prepaid', payWith: w }, null), t = db.trips.get(res.ticket);
         const pu = all('users').find(x => x.role === 'passenger' && x.phone === phone && !x.off);
-        put('trips', { ...t, userId: pu ? pu.id : null, counter: { by: u.name, userId: u.id, at: now() } });
-        if (pu) note(pu.id, 'E-ticket ' + t.ref + ' issued at the counter: ' + t.from.en + ' to ' + t.to.en + ', ₹' + t.fare.total + ' paid.', 'trip-' + t.id, 'ride');
-        audit(u, 'E-ticket issued at counter', t.ref, phone.slice(0, 2) + '••••••' + phone.slice(-2) + ', ' + t.from.en + ' to ' + t.to.en + ', ₹' + t.fare.total + ' by ' + w);
+        put('trips', { ...t, userId: pu ? pu.id : null, counter: { by: u.name, userId: u.id, at: now(), ...(a.call ? { call: true } : {}) } });
+        if (pu) note(pu.id, 'E-ticket ' + t.ref + (a.call ? ' booked by phone: ' : ' issued at the counter: ') + t.from.en + ' to ' + t.to.en + ', ₹' + t.fare.total + (later ? ' to pay the driver.' : ' paid.'), 'trip-' + t.id, 'ride');
+        audit(u, a.call ? 'E-ticket issued on a phone call' : 'E-ticket issued at counter', t.ref, phone.slice(0, 2) + '••••••' + phone.slice(-2) + ', ' + t.from.en + ' to ' + t.to.en + ', ₹' + t.fare.total + (later ? ', to pay the driver' : ' by ' + w));
+        if (cl && cl.byId === u.id && cl.phone === phone) { cl.ticket = t.id; cl.state = 'done'; cl.beat = now(); }
         return { ...forPassenger(db.trips.get(t.id)), counter: true }; }],
       counterList: [POL, () => all('trips').filter(t => t.counter && now() - t.at < DAY).sort((x, y) => y.at - x.at).slice(0, 30).map(t => { const d = t.driverId && db.drivers.get(t.driverId), v = d && vehOf(d);
-        return { ticket: t.id, ref: t.ref, phone: t.phone, name: t.name, from: t.from, to: t.to, fare: t.fare, status: t.status, code: t.code, at: t.at, by: t.counter.by, pay: t.pay, driver: d ? d.name : null, reg: v ? regShow(v.reg) : null }; })],
+        return { ticket: t.id, ref: t.ref, phone: t.phone, name: t.name, from: t.from, to: t.to, fare: t.fare, status: t.status, code: t.code, at: t.at, by: t.counter.by, call: !!t.counter.call, pay: t.pay, driver: d ? d.name : null, reg: v ? regShow(v.reg) : null }; })],
       /* The passenger can change their number until the ride ends. The driver gets the new one. */
       setPhone: [ANY, (a, u) => { const t = tripOf(a); need(['requested', 'accepted', 'started', 'far_ask', 'no_driver'].includes(t.status), 'The number can be changed only before the ride ends.'); const p = phoneOf(a.phone);
         need(!all('trips').some(x => x.id !== t.id && x.phone === p && (LIVE.includes(x.status) || x.status === 'far_ask')), 'This mobile number already has a ride in progress. Finish or cancel it first.', 409);
@@ -557,7 +568,7 @@
     const watchers = new Set(); const bump = () => { rev++; for (const w of watchers) w(rev); };
     let changed = false; /* did the last action write anything? Only then do the other phones refresh. */
     function run(fn) { undo = []; store.begin(); try { const r = fn(); store.commit(); changed = undo.length > 0; undo = null; return r; } catch (e) { const u = undo; undo = null; store.rollback(); for (const [c, id, old] of u.reverse()) old ? db[c].set(id, old) : db[c].delete(id); throw e; } }
-    const READ = new Set(['here', 'gps', 'where', 'wheres', 'contacts', 'scorecard', 'hotspots', 'stickers', 'impact', 'farePreview', 'myData', 'demoGuide', 'favs', 'search', 'rides', 'ride', 'myActions', 'boot', 'demoStickers', 'verify', 'quote', 'trip', 'shared', 'trips', 'myFavourite', 'myComplaints', 'track', 'driver', 'driverTrips', 'police', 'apps', 'app', 'issues', 'issue', 'drivers', 'record', 'records', 'report', 'file', 'fares', 'users', 'audit']);
+    const READ = new Set(['here', 'callStart', 'callState', 'calls', 'callAnswer', 'callHang', 'gps', 'where', 'wheres', 'contacts', 'scorecard', 'hotspots', 'stickers', 'impact', 'farePreview', 'myData', 'demoGuide', 'favs', 'search', 'rides', 'ride', 'myActions', 'boot', 'demoStickers', 'verify', 'quote', 'trip', 'shared', 'trips', 'myFavourite', 'myComplaints', 'track', 'driver', 'driverTrips', 'police', 'apps', 'app', 'issues', 'issue', 'drivers', 'record', 'records', 'report', 'file', 'fares', 'users', 'audit']);
     function call(name, args, token) {
       const act = Object.prototype.hasOwnProperty.call(A, name) && A[name]; need(act, 'Unknown request.', 404); args = args && typeof args === 'object' ? args : {};
       const sid = token ? opt.digest(String(token)) : null, s = sid && db.sessions.get(sid), u = s && now() - s.at < 14 * DAY ? db.users.get(s.userId) : null;
@@ -565,7 +576,7 @@
       if (READ.has(name)) return act[1](args, u, sid);
       const r = run(() => act[1](args, u, sid)); if (changed) bump(); return r;
     }
-    function fill() { GPS.clear(); HERE.clear(); for (const c of COLLS) for (const id of [...db[c].keys()]) if (c !== 'sessions') del(c, id); const d = opt.seed({ now: now(), geo, hash: opt.hash, fareFor, hex, km, CATS }); for (const c of Object.keys(d)) for (const o of d[c]) put(c, o); }
+    function fill() { GPS.clear(); HERE.clear(); CALLS.clear(); for (const c of COLLS) for (const id of [...db[c].keys()]) if (c !== 'sessions') del(c, id); const d = opt.seed({ now: now(), geo, hash: opt.hash, fareFor, hex, km, CATS }); for (const c of Object.keys(d)) for (const o of d[c]) put(c, o); }
     loadAll(); if (!db.users.size) run(fill);
     return { call, tick, watch: f => { watchers.add(f); return () => watchers.delete(f); }, get rev() { return rev; }, reload: () => { loadAll(); bump(); }, _db: db };
   }

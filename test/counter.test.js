@@ -35,3 +35,15 @@ test('a passenger who signs in with that number sees the counter ticket in My ri
   const mine = x.app.call('trips', { tickets: [] }, x.as('passenger'));
   assert.ok(mine.some(r => r.ticket === t.ticket));
 });
+
+test('a passenger calls, one officer answers, and the e-ticket goes to that call', () => {
+  const x = make(), off = x.as('officer'), adm = x.as('admin'), c = x.app.call('callStart', { phone: '9876543210', name: 'Ravi' }), st = () => x.app.call('callState', { id: c.id });
+  assert.equal(st().state, 'ring'); assert.equal(x.app.call('calls', {}, off)[0].phone, '9876543210'); assert.throws(() => x.app.call('calls', {}), /log in/i); assert.throws(() => x.app.call('calls', {}, x.as('passenger')), /not allowed/i);
+  x.app.call('callAnswer', { id: c.id }, off); assert.equal(st().state, 'talk'); assert.equal(st().by, 'Officer Kavitha'); assert.throws(() => x.app.call('callAnswer', { id: c.id }, adm), /Another officer/); assert.equal(x.app.call('calls', {}, adm).length, 0);
+  const t = x.app.call('counterBook', { phone: '9876543210', name: 'Ravi', from: 'bus-stand', to: 'jnnce', payWith: 'driver', call: c.id }, off); assert.equal(t.pay.how, 'driver'); assert.deepEqual([st().state, st().ticket], ['done', t.ticket]);
+  assert.ok([...x.db.audit.values()].some(e => e.action === 'E-ticket issued on a phone call' && e.target === t.ref)); assert.equal(x.app.call('counterList', {}, off)[0].call, true);
+});
+test('a call ends when the caller hangs up, and a second call from a number replaces the first', () => {
+  const x = make(), off = x.as('officer'), a = x.app.call('callStart', { phone: '9876543210' }), b = x.app.call('callStart', { phone: '9876543210' }); assert.equal(x.app.call('calls', {}, off).length, 1);
+  x.app.call('callState', { id: b.id, end: 1 }); assert.equal(x.app.call('calls', {}, off).length, 0); assert.throws(() => x.app.call('callAnswer', { id: b.id }, off), /hung up/); assert.equal(x.app.call('callState', { id: a.id }).state, 'over'); assert.throws(() => x.app.call('callStart', { phone: '123' }), /10-digit/);
+});

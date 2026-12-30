@@ -16,6 +16,10 @@ Demo accounts (password `demo123`): passenger 5555500001, driver 5555500002, off
 
 Passengers reach it from the booking screen, from every ride in progress and from My account. It has call buttons for 112 (police emergency), 181 (Women Helpline) and 1091 (women police helpline), sharing the ride with family, and an SOS. The SOS is an urgent complaint linked to the ride, the driver and the auto, with the location if the phone shares it. It goes to the officer of that stand, every other officer is told, and it is listed first on the police dashboard and complaints list. Confirm the helpline numbers with the Shivamogga police before real use.
 
+## Book by phone call
+
+A passenger opens **Book by phone call** (no account needed), types a mobile number and calls. Every signed-in officer's screen rings. The officer who answers gets the number filled in, asks for the pickup and the drop, and issues the e-ticket. It opens on the passenger's phone and can be sent on WhatsApp. No voice line is connected: in the demo the two people speak directly or over a normal phone call. For real use, connect a phone service to `callStart`.
+
 ## Live location, meter check, scores and hotspots
 
 - **Live location.** The driver turns it on under Rides now. The passenger of that ride, anyone with the shared link and the police see the auto move. The place is kept in memory only, never saved, and stops when the ride ends or the driver goes offline. Phones need the https address. A browser stops sending when the phone screen is locked. More than 30 km from Shivamogga nothing is sent; the demo then offers a sample location.

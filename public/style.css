@@ -604,3 +604,14 @@ details.card:not([open]){gap:0}details.card>summary{cursor:pointer;min-height:28
 
 /* logo: shield with a tick, straight on the green bar */
 #top .brand .mark,.gov-band .gov-mark{background:none;border-radius:0;width:auto;height:auto}#top .brand .mark svg.logo{width:30px;height:36px;display:block}.gov-mark svg.logo{width:37px;height:44px;display:block}
+
+/* book by phone call */
+.call-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--leaf);color:var(--ink);text-decoration:none}.call-row .grow{display:grid;line-height:1.3}.call-row svg.i{color:var(--green);flex:none}
+#callbox{position:fixed;inset:0;z-index:2550;background:var(--deep);color:#fff;display:grid;place-items:center;padding:24px 24px calc(24px + env(safe-area-inset-bottom))}.cb-in{display:grid;justify-items:center;gap:12px;text-align:center;max-width:340px}.cb-in p{margin:6px 0 30px;opacity:.9;min-height:3em}
+.cb-pic{width:120px;height:120px;border-radius:50%;background:#ffffff1f;display:grid;place-items:center;margin-bottom:10px}.cb-pic svg.logo{width:58px;height:70px}.cb-name{font:700 26px/1.2 var(--head)}.cb-state{font-size:18px;min-height:1.5em}
+.cb-end{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 30px;border:0;border-radius:999px;background:#c62a1f;color:#fff;font:700 18px/1 inherit;font-family:inherit;cursor:pointer}
+#ringbox{position:fixed;z-index:2400;left:12px;right:12px;top:calc(72px + env(safe-area-inset-top));max-width:560px;margin:0 auto;background:#fff;color:var(--ink);border:2px solid var(--green);border-radius:18px;padding:14px 16px;box-shadow:0 14px 40px #0005;display:flex;flex-wrap:wrap;align-items:center;gap:12px}#ringbox .grow{flex:1 1 180px}#ringbox.tour-hi{position:fixed}.rb-btns{display:flex;gap:8px;flex:1 1 200px}.rb-btns .btn{flex:1;min-height:46px}
+.rb-ic{width:46px;height:46px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
+.callbar{display:flex;align-items:center;gap:12px;background:var(--deep);color:#fff;border-radius:16px;padding:12px 14px}.callbar .grow{flex:1}.callbar.over{background:var(--mute)}.call-ask{margin:0;background:var(--amberbg);border-radius:12px;padding:10px 14px}
+@media(prefers-reduced-motion:no-preference){.cb-pic.ring{animation:callring 1.5s ease-out infinite}.rb-ic{animation:callring 1.5s ease-out infinite}}
+@keyframes callring{0%{box-shadow:0 0 0 0 #ffc62999}100%{box-shadow:0 0 0 26px #ffc62900}}

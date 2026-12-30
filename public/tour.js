@@ -3,6 +3,7 @@
 'use strict';
 const TOUR = { on: false, role: null, i: 0, playing: true, busy: false, steps: [], timer: null, run: 0 };
 const ROLE_NAME = { passenger: 'Passenger', driver: 'Auto driver', officer: 'Traffic Police' };
+const tourName = r => ROLE_NAME[r] || 'Phone booking';
 const tw = ms => new Promise(ok => setTimeout(ok, ms));
 const tq = s => document.querySelector(s);
 const h1Is = re => () => re.test((tq('main h1') || {}).textContent || '');
@@ -76,6 +77,16 @@ const TOURS = {
     { title: 'Driver scorecard', text: 'The ten lowest scores first. An officer decides what to do.', run: async () => { await goto('police-scores'); mark(await waitFor('.sc-list')); } },
     { title: 'Reports', text: 'Rides, fares and complaints by day, hour, stand and type, with downloads for Excel.', run: async () => { await goto('police-reports'); mark(await waitFor('main .stats') || 'main .page'); } },
   ],
+  call: () => [
+    { title: 'Ananya calls to book', text: 'No searching and no typing places. She only needs her mobile number.', run: async () => { callClose(); S.call = null; await demoAs('passenger'); await freshPassenger(); await goto('call'); await show(true); mark(await waitFor('form[data-do=callStart]')); } },
+    { title: 'The call is ringing', text: 'It rings the Traffic Police desk.', run: async () => { await tap('form[data-do=callStart] button.btn'); await waitFor('#callbox'); }, hold: 3000 },
+    { title: 'The police screen rings', text: 'On the officer\'s device, with the caller\'s name and number. It rings on any page.', run: async () => { await demoAs('officer'); await goto('police'); await show(true); mark(await waitFor('#ringbox')); } },
+    { title: 'The officer answers', text: 'The number is already filled in. The officer asks: where are you now, and where do you want to go?', run: async () => { await tap('[data-do=callAnswer]'); mark(await waitFor('.callbar')); }, hold: 5000 },
+    { title: 'Fill in the trip', text: 'City Bus Stand to JNN College of Engineering. The fixed fare appears, so the officer can tell her on the call.', run: async () => { const f = await waitFor('#counter-form'); if (!f) return; for (const [k, v] of [['from', 'bus-stand'], ['to', 'jnnce']]) { f[k].value = v; f[k].dispatchEvent(new Event('change', { bubbles: true })); await tw(700); } const q = mark(await waitFor('#cquote:not([hidden])')); if (q) q.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, hold: 5000 },
+    { title: 'Issue the e-ticket', text: 'One tap. It has the ticket number, the fixed fare and the OTP for the driver.', run: async () => { await tap('#counter-form button.go'); mark(await waitFor('.ctk .ticket')); }, hold: 5000 },
+    { title: 'Send it on WhatsApp', text: 'This opens WhatsApp with the ticket ready to send to her number.', run: async () => { await tw(2600); mark(await waitFor('.ctk .btn.wa')); } },
+    { title: 'The ticket on her phone', text: 'It opens by itself when the officer issues it, with the auto and the driver.', run: async () => { const id = S.counterLast; callClose(); await demoAs('passenger'); if (id) { addTicket(id); await goto('trip-' + id); } await show(true); mark(await waitFor('main .ticket')); }, hold: 6000 },
+  ],
 };
 
 function tourPanel() { let p = tq('#tour'); if (p) return p; p = document.createElement('div'); p.id = 'tour'; p.className = 'tour'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-live', 'polite'); document.body.append(p);
@@ -84,7 +95,7 @@ function tourPanel() { let p = tq('#tour'); if (p) return p; p = document.create
     else if (a === 'play') { TOUR.playing = !TOUR.playing; tourRender(); if (TOUR.playing) tourSchedule(); else clearTimeout(TOUR.timer); } });
   return p; }
 function tourRender() { const p = tourPanel(), n = TOUR.steps.length, s = TOUR.steps[TOUR.i];
-  p.innerHTML = h`<div class="tour-top"><span class="tour-role">${ROLE_NAME[TOUR.role]} demo</span><span class="tour-n">Step ${TOUR.i + 1} of ${n}</span><button class="tour-x" data-t="exit" aria-label="Close the demo">×</button></div>
+  p.innerHTML = h`<div class="tour-top"><span class="tour-role">${tourName(TOUR.role)} demo</span><span class="tour-n">Step ${TOUR.i + 1} of ${n}</span><button class="tour-x" data-t="exit" aria-label="Close the demo">×</button></div>
     <b class="tour-title">${s.title}</b><p>${s.text}</p><span class="tour-bar"><i style="width:${Math.round((TOUR.i + 1) / n * 100)}%"></i></span>
     <div class="tour-btns"><button data-t="play">${TOUR.playing ? 'Pause' : 'Play'}</button><button class="pri" data-t="next" ${TOUR.busy ? raw('disabled') : ''}>${TOUR.busy ? 'Showing…' : TOUR.i === n - 1 ? 'Finish' : 'Next'}</button></div>`.__h; }
 async function tourStep() { const run = ++TOUR.run, s = TOUR.steps[TOUR.i]; TOUR.busy = true; tourRender();
@@ -93,7 +104,7 @@ async function tourStep() { const run = ++TOUR.run, s = TOUR.steps[TOUR.i]; TOUR
 function tourSchedule() { clearTimeout(TOUR.timer); if (!TOUR.on || !TOUR.playing || TOUR.busy) return; TOUR.timer = setTimeout(tourNext, TOUR.steps[TOUR.i].hold || 4200); }
 function tourNext() { clearTimeout(TOUR.timer); if (!TOUR.on || TOUR.busy) return; if (TOUR.i >= TOUR.steps.length - 1) return tourDone(); TOUR.i++; tourStep(); }
 function tourDone() { const p = tourPanel(), others = Object.keys(ROLE_NAME).filter(r => r !== TOUR.role); TOUR.on = false; mark(null);
-  p.innerHTML = h`<div class="tour-top"><span class="tour-role">Demo finished</span><button class="tour-x" data-t="exit" aria-label="Close">×</button></div><b class="tour-title">That was the ${ROLE_NAME[TOUR.role]} side of Public Eye.</b><p>Watch another demo, or carry on using the app.</p>
+  p.innerHTML = h`<div class="tour-top"><span class="tour-role">Demo finished</span><button class="tour-x" data-t="exit" aria-label="Close">×</button></div><b class="tour-title">${TOUR.role === 'call' ? 'That was booking by phone call.' : `That was the ${ROLE_NAME[TOUR.role]} side of Public Eye.`}</b><p>Watch another demo, or carry on using the app.</p>
     <div class="tour-btns">${others.map(r => h`<button data-t="role:${r}">${ROLE_NAME[r]} demo</button>`)}<button class="pri" data-t="exit">Close</button></div>`.__h; }
 function stopTour() { TOUR.hiSel = null; TOUR.on = false; TOUR.run++; clearTimeout(TOUR.timer); mark(null); const p = tq('#tour'); if (p) p.remove(); }
 function startTour(role) { if (!B || !B.demo || !TOURS[role]) return; stopTour(); closeFinder && closeFinder(); Object.assign(TOUR, { on: true, role, i: 0, playing: true, busy: false, steps: TOURS[role]() }); tourStep(); }

@@ -4,7 +4,7 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const pub = path.join(__dirname, '../public/'), read = f => fs.readFileSync(pub + f, 'utf8'), core = require('../public/core.js');
 const KN = new Function(read('kannada.js') + ';return KN')();
 const want = new Set(Object.values(core.CATS).map(c => c.en).concat(Object.values(core.DOCS)));
-for (const f of ['passenger.js', 'driver.js', 'ui.js', 'main.js', 'features.js']) for (const m of read(f).matchAll(/\bT\('((?:[^'\\]|\\.)*)'\)/g)) want.add(m[1]);
+for (const f of ['passenger.js', 'driver.js', 'ui.js', 'main.js', 'features.js', 'call.js']) for (const m of read(f).matchAll(/\bT\('((?:[^'\\]|\\.)*)'\)/g)) want.add(m[1]);
 for (const m of read('driver.js').matchAll(/\b(?:f|date)\('\w+', '([^']+)'(?:, '[^']*', '([^']+)')?/g)) { want.add(m[1]); if (m[2]) want.add(m[2]); }
 for (const m of read('ui.js').match(/const STAT = [\s\S]*?\};/)[0].matchAll(/\['\w*', '([^']+)'\]/g)) want.add(m[1]);
 for (const m of read('passenger.js').match(/const BIG = .*/)[0].matchAll(/'([^']{9,})'/g)) want.add(m[1]);
