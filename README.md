@@ -16,6 +16,20 @@ Demo accounts (password `demo123`): passenger 5555500001, driver 5555500002, off
 
 Passengers reach it from the booking screen, from every ride in progress and from My account. It has call buttons for 112 (police emergency), 181 (Women Helpline) and 1091 (women police helpline), sharing the ride with family, and an SOS. The SOS is an urgent complaint linked to the ride, the driver and the auto, with the location if the phone shares it. It goes to the officer of that stand, every other officer is told, and it is listed first on the police dashboard and complaints list. Confirm the helpline numbers with the Shivamogga police before real use.
 
+## Live location, meter check, scores and hotspots
+
+- **Live location.** The driver turns it on under Rides now. The passenger of that ride, anyone with the shared link and the police see the auto move. The place is kept in memory only, never saved, and stops when the ride ends or the driver goes offline. Phones need the https address. A browser stops sending when the phone screen is locked. More than 30 km from Shivamogga nothing is sent; the demo then offers a sample location.
+- **Meter check.** After a ride the passenger types the meter amount. More than ₹10 above the expected day fare makes one overcharging complaint, with the reading, expected amount, distance and optional photo.
+- **Driver score (0 to 100).** Ratings, complaints, refused rides, police actions and the last inspection, over 90 days. Complaints closed without action and declined far pickups never count. Among autos at about the same distance, the better score is asked first. Police: Driver scorecard.
+- **Hotspots.** Complaints by pickup place, weekday and time of day.
+- **Refused rides.** Report, Auto refused my ride: scan or type the auto number. No booking needed.
+- **Emergency contacts.** Up to two. On a night ride or an SOS, contacts who use the app get a notice; for others the phone opens WhatsApp or SMS with the message ready. The app cannot send SMS by itself.
+- **Fare preview.** Admin, Fares: the effect on usual trips and on the last 30 days shows before saving.
+- **QR stickers.** Police, QR stickers: all verified autos, six on an A4 sheet. Set `PUBLIC_URL` to the final address before printing.
+- **Phone app.** Over a trusted https address the app can be installed and opens without internet; booking still needs a connection.
+
+Before real use: connect an SMS service, a payment gateway and the Vahan/Sarathi registers, use a proper https certificate, and have the terms, the privacy notice, the fares and the score rules approved.
+
 ## Guided demos (one device)
 
 On the sign-in page, pick **Passenger**, **Auto driver** or **Traffic Police**, then **Watch the demo**. The demo plays on the real screens: a caption says what is shown, the part is highlighted and the buttons are tapped for you. Pause or skip any time; at the end, start the next role. Passenger: about 1 min 40 s (book, fixed fare, scan the auto and see every driver detail, the ride, receipt, rating, favourites, complaint). Auto driver: about 1 min (request, accept, directions, payment, rating the passenger, QR, papers). Traffic Police: about 1 min 10 s (dashboard, urgent complaints, live transport, acting on a complaint, inspecting an authorised and an expired auto, approvals, history, search, reports). Works on the laptop server and on Netlify.

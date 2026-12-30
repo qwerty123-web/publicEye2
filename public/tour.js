@@ -37,6 +37,7 @@ const TOURS = {
     { title: 'Every detail of the driver and the auto', text: 'Verified status, photo, auto number, permit area and validity, auto type, driver ID, and every document with its expiry.', run: async () => { mark('.verify-card'); await tw(2600); mark(tq('.verify-card .list') || '.verify-card'); }, hold: 5500 },
     { title: 'Start the ride', text: 'Full screen: you follow behind the auto along the real roads.', run: async () => { await tap('[data-do=startRide]'); mark(await waitFor('.pov-hud', 9000)); await waitFor(h1Is(/completed/i), 26000); }, hold: 1200 },
     { title: 'Journey completed', text: 'A digital receipt, and a quick check that only the fixed fare was paid.', run: async () => { mark(tq('details.card') || 'main h1'); await tw(1800); await tap('[data-do=paidOk]'); } },
+    { title: 'Check the meter', text: 'Type what the meter showed. More than ₹10 too high, and a complaint with the proof goes to the police.', run: async () => { const c = await waitFor('.meter-card', 6000); if (c) { c.open = true; mark('.meter-card'); } } },
     { title: 'Rate and review', text: 'Stars and a short review help other passengers and the police.', run: async () => { const st = await waitFor(() => document.querySelectorAll('[data-do=rate]')[4]); if (st) { mark(st.closest('.band') || st); await tw(900); st.click(); }
       const f = await waitFor('#rv', 6000); if (f) { mark(f.closest('form')); f.value = 'Polite driver, clean auto, fixed fare.'; await tw(1400); f.closest('form').querySelector('button.btn').click(); } } },
     { title: 'Save as a favourite', text: 'Save the ride to book again in one tap, and the driver to be asked first next time.', run: async () => { await tap('[data-do=saveRide]'); await tw(700); await tap('[data-do=saveDriver]'); } },
@@ -44,8 +45,9 @@ const TOURS = {
     { title: 'Rides and receipts', text: 'Every ride with its receipt, any time.', run: async () => { await goto('rides'); mark('main .list'); } },
   ],
   driver: () => [
-    { title: 'Sign in as an auto driver', text: 'Manjunath K, verified by the Traffic Police, at City Bus Stand.', run: async () => { await demoAs('driver'); await freshDriver(); await goto('drive'); await show(true); mark(await waitFor('.duty')); } },
+    { title: 'Sign in as an auto driver', text: 'Manjunath K, verified by the Traffic Police, at City Bus Stand.', run: async () => { await demoAs('driver'); await freshDriver(); await goto('drive'); await show(true); mark(await waitFor('main .stats')); } },
     { title: 'On duty', text: 'One switch to start or stop getting rides.', run: async () => { mark('.hdr-duty'); } },
+    { title: 'Live location', text: 'One switch. The passenger, family with the shared link and the police see the auto move. It stops when the driver goes offline.', run: async () => { mark(await waitFor('#gps-card', 6000) || 'main .stats'); } },
     { title: 'A ride request arrives', text: 'Pickup, drop, distance and the fixed fare. Requests come only from within 5 km.', run: async () => { await api('demoRequest').catch(() => { }); await show(true); mark(await waitFor('.offer', 10000)); } },
     { title: 'Accept or reject', text: 'Accept within 90 seconds, or the request goes to the next driver.', run: async () => { await tap('[data-do=answer][data-arg$=yes]'); mark(await waitFor('.nav-card')); } },
     { title: 'Pick up the passenger', text: 'Who to pick up, where, and the route on the map.', run: async () => { mark('.nav-banner'); } },
@@ -54,7 +56,8 @@ const TOURS = {
     { title: 'Rate the passenger', text: 'Or report a problem with the ride to the Traffic Police.', run: async () => { const st = document.querySelectorAll('[data-do=rateRider]')[4]; if (st) { await tw(900); st.click(); } } },
     { title: 'My QR code', text: 'Passengers and the police scan this to check the driver and the auto.', run: async () => { await goto('drive-qr'); mark(await waitFor('.sticker')); } },
     { title: 'Rides and earnings', text: 'Every ride with its fare record.', run: async () => { await goto('drive-rides'); mark(await waitFor('main .list') || 'main .page'); } },
-    { title: 'Papers and reminders', text: 'Licence, permit, insurance, fitness and pollution, with a reminder before each one expires.', run: async () => { await goto('drive-account'); mark(await waitFor('main .card')); } },
+    { title: 'Driver score', text: 'From ratings, complaints, refusals and inspections. Between autos at the same distance, the better score is asked first.', run: async () => { await goto('drive-account'); mark(await waitFor('.score-card')); } },
+    { title: 'Papers and reminders', text: 'Licence, permit, insurance, fitness and pollution, with a reminder before each one expires.', run: async () => { await goto('drive-account'); await tw(300); mark(tq('main section:not(.card) .list') ? 'main section:not(.card) .list' : 'main .card'); } },
   ],
   officer: () => [
     { title: 'Sign in as Traffic Police', text: 'Officer Kavitha, in charge of three auto stands.', run: async () => { await demoAs('officer'); await goto('police'); await show(true); mark(await waitFor('.kgrid')); } },
@@ -69,6 +72,8 @@ const TOURS = {
     { title: 'Approve new drivers', text: 'Check documents and photos, then approve or ask for a fix. The oldest waiting come first.', run: async () => { await goto('police-apps'); mark(await waitFor('main .pgrid')); } },
     { title: 'Driver records and history', text: 'Papers, complaints, violations, inspections and every action on the driver.', run: async () => { const g = await api('demoGuide'); await goto('police-driver-' + g.driver.id.toLowerCase()); mark(await waitFor('main .card')); } },
     { title: 'Search anything', text: 'Auto number, driver name, phone, ride number or complaint number.', run: async () => { await goto('police-search'); const i = await waitFor('#psq'); if (i) { i.value = 'KA 14 ZZ 01'; i.dispatchEvent(new Event('input', { bubbles: true })); await tw(1400); mark('#pres'); } } },
+    { title: 'Complaint hotspots', text: 'Where and when overcharging and refusals happen, so officers know where to stand and at what time.', run: async () => { await goto('police-hotspots'); mark(await waitFor('.hs-top')); }, hold: 5000 },
+    { title: 'Driver scorecard', text: 'The ten lowest scores first. An officer decides what to do.', run: async () => { await goto('police-scores'); mark(await waitFor('.sc-list')); } },
     { title: 'Reports', text: 'Rides, fares and complaints by day, hour, stand and type, with downloads for Excel.', run: async () => { await goto('police-reports'); mark(await waitFor('main .stats') || 'main .page'); } },
   ],
 };

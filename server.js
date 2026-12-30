@@ -1,7 +1,7 @@
 /* Public Eye server. Needs only Node.js 22.13 or newer: no npm install.
    Start:  node server.js      Settings: PORT, DEMO=0 (turns off demo accounts), DATA_DIR, PUBLIC_URL */
 'use strict';
-const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), zlib = require('node:zlib');
 let DatabaseSync; try { ({ DatabaseSync } = require('node:sqlite')); } catch { console.error('Please install Node.js 22.13 or newer from https://nodejs.org (you have ' + process.version + ').'); process.exit(1); }
 const core = require('./public/core.js'), seed = require('./public/seed.js'), geo = require('./public/places.js');
 const PORT = +process.env.PORT || 3000, DEMO = process.env.DEMO !== '0', DIR = process.env.DATA_DIR || path.join(__dirname, 'data'), PUB = path.join(__dirname, 'public');
@@ -30,10 +30,14 @@ backup(); setInterval(backup, 36e5).unref(); setInterval(() => { try { app.tick(
 /* ---------- web ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const lan = () => { const a = Object.values(os.networkInterfaces()).flat().filter(n => n.family === 'IPv4' && !n.internal).map(n => n.address); return a.find(x => x.startsWith('192.168.')) || a[0]; };
-const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=()', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
+const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin', 'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=()', 'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
 const hits = new Map(); setInterval(() => hits.clear(), 6e4).unref();
 const streams = new Set(); app.watch(rev => { for (const r of streams) r.write('data: ' + rev + '\n\n'); }); setInterval(() => { for (const r of streams) r.write(': ok\n\n'); }, 25e3).unref();
-const send = (res, code, obj) => { res.writeHead(code, { ...HEAD, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
+const send = (res, code, obj) => { const b = Buffer.from(JSON.stringify(obj)), head = { ...HEAD, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
+  if (b.length > 1400 && /\bgzip\b/.test(res.req.headers['accept-encoding'] || '')) return zlib.gzip(b, { level: 5 }, (e, z) => { res.writeHead(code, e ? head : { ...head, 'Content-Encoding': 'gzip' }); res.end(e ? b : z); }); res.writeHead(code, head); res.end(b); };
+/* The app's own files: compressed once and kept in memory until the file changes. */
+const FILES = new Map(), PACK = new Set(['.html', '.js', '.css', '.svg', '.webmanifest']);
+async function fileOf(file) { const st = await fs.promises.stat(file); if (!st.isFile()) throw new Error('no file'); const tag = st.mtimeMs + ':' + st.size, hit = FILES.get(file); if (hit && hit.tag === tag) return hit; const raw = await fs.promises.readFile(file), x = { tag, raw, gz: PACK.has(path.extname(file)) ? zlib.gzipSync(raw, { level: 9 }) : null, etag: '"' + crypto.createHash('sha1').update(raw).digest('base64url') + '"' }; FILES.set(file, x); return x; }
 let secureUrl = null;
 /* Place search beyond the app's own list: OpenStreetMap search (Photon, by Komoot), limited to Shivamogga.
    Only the typed words are sent, never the passenger's position, name or number. Answers are kept for an hour. */
@@ -52,6 +56,7 @@ const handle = (req, res) => {
     req.on('end', async () => { try { const q = String(JSON.parse(body || '{}').q || '').trim().slice(0, 80); send(res, 200, { ok: q.length < 3 ? [] : await geocode(q) }); } catch { send(res, 200, { ok: null }); } });
     return;
   }
+  if (url.pathname === '/healthz') return send(res, 200, { ok: true, up: Math.round(process.uptime()) });
   if (url.pathname === '/api/events') { res.writeHead(200, { ...HEAD, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); res.write('data: ' + app.rev + '\n\n'); streams.add(res); req.on('close', () => streams.delete(res)); return; }
   if (url.pathname.startsWith('/api/')) {
     if (req.method !== 'POST' || !String(req.headers['content-type']).startsWith('application/json')) return send(res, 405, { error: 'Use POST with JSON.' });
@@ -62,9 +67,13 @@ const handle = (req, res) => {
   }
   let p; try { p = decodeURIComponent(url.pathname); } catch { p = '/'; } if (p === '/') p = '/index.html'; const file = path.join(PUB, path.normalize(p));
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(403, HEAD); return res.end(); }
-  fs.readFile(file, (err, buf) => { if (err) { res.writeHead(404, { ...HEAD, 'Content-Type': 'text/plain' }); return res.end('Not found'); } res.writeHead(200, { ...HEAD, 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': p.startsWith('/vendor/') ? 'max-age=86400' : 'no-cache' }); res.end(buf); });
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, HEAD); return res.end(); }
+  fileOf(file).then(x => { const head = { ...HEAD, 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': p.startsWith('/vendor/') ? 'max-age=86400' : 'no-cache', ETag: x.etag, Vary: 'Accept-Encoding' };
+    if (req.headers['if-none-match'] === x.etag) { res.writeHead(304, head); return res.end(); } const gz = x.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''); if (gz) head['Content-Encoding'] = 'gzip'; res.writeHead(200, { ...head, 'Content-Length': (gz ? x.gz : x.raw).length }); res.end(req.method === 'HEAD' ? undefined : gz ? x.gz : x.raw);
+  }).catch(() => { res.writeHead(404, { ...HEAD, 'Content-Type': 'text/plain' }); res.end('Not found'); });
 };
 const server = http.createServer(handle);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { for (const r of streams) r.end(); server.close(); try { sql.close(); } catch { } process.exit(0); });
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is busy. Close the other window, or run with another PORT.` : e.message); process.exit(1); });
 /* Phones share their location only over https. A self-signed certificate for this laptop's Wi-Fi address is made
    once with OpenSSL (it comes with Git for Windows) and kept in the data folder. The phone warns the first time:

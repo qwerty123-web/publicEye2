@@ -540,3 +540,67 @@ body:has(.tour) .pov-tilt,body:has(.tour) .pov-auto{top:52%}
 #top .hdr-duty{margin:0 auto;display:flex;align-items:center;gap:7px;padding:6px 8px 6px 11px;min-height:36px;border-radius:999px;border:1px solid #ffffff66;background:#ffffff1f;color:#fff;font-weight:700;font-size:14px}
 #top .hdr-duty .hd-dot{width:9px;height:9px;border-radius:50%;background:#c9d3cd;flex:none}#top .hdr-duty.on .hd-dot{background:#7dffb5}
 #top .hdr-duty.on{background:#1b9a5c;border-color:#7dffb566}
+
+/* prepaid counter */
+.counter .two-in{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:420px){.counter .two-in{grid-template-columns:1fr}}
+.pay-chips{border:0;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}.pay-chips legend{margin-bottom:6px}.pay-chips .chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.pay-chips .chip:has(input:checked){background:var(--green);color:#fff;border-color:var(--green)}.pay-chips input{accent-color:#fff}
+.ctk{display:grid;gap:12px}
+.btn.wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}.btn.wa:hover{background:#18763f}
+
+/* ---------- live location, meter, score, hotspots, stickers and the last polish ---------- */
+body:has(.gov) #shell{display:block}
+.desk #nav{align-content:start}
+@media(min-width:940px){.desk #nav{max-height:calc(100vh - 58px);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}.desk #nav a{font-size:15px;padding:9px 12px}}
+#top{padding-top:env(safe-area-inset-top)}
+body.loading #top::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:35%;background:var(--yellow);border-radius:0 3px 3px 0;animation:load 1s ease-in-out infinite}
+@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}@media(prefers-reduced-motion:reduce){body.loading #top::after{animation:none;width:100%}}
+#net{position:fixed;left:0;right:0;top:0;z-index:2800;background:var(--amberbg);color:#4d2f00;text-align:center;font-weight:700;font-size:14px;padding:8px 14px calc(8px);border-bottom:1px solid #e8a200}
+/* the driver's bar on a phone: mark, switch in the middle, then the buttons */
+@media(max-width:520px){#top:has(.hdr-duty) .brand>span:last-child{display:none}#top:has(.hdr-duty) .brand{margin-right:0}#top:has(.hdr-duty) .in{gap:2px}}
+/* sample accounts: the name keeps its own line on small phones */
+@media(max-width:430px){.demo-row{flex-wrap:wrap}.demo-who{flex:1 1 calc(100% - 50px)}.demo-row .btn{flex:1 1 40%}}
+.linkbtn,.gov-links a,.gov-foot a{min-height:32px;display:inline-flex;align-items:center}.gov-foot a{min-height:24px}
+details.card:not([open]){gap:0}details.card>summary{cursor:pointer;min-height:28px}
+.menu{padding:2px 16px;gap:0}.menu .item{border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;min-height:54px}.menu .item:last-child{border-bottom:0}.menu .item svg.i{width:22px;height:22px;color:var(--green)}.menu .item svg.i:last-child{width:18px;height:18px;color:var(--mute)}
+.danger-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.danger-bar b{flex:1 1 12em}.danger-bar .btn{flex:0 1 auto;min-height:44px}@media(max-width:430px){.danger-bar .btn{flex:1 1 100%}}
+.quick{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;text-decoration:none;color:var(--ink);background:#fff}.quick:hover{border-color:var(--green)}.quick .grow{flex:1;display:grid;line-height:1.35}.quick svg.i{width:28px;height:28px;color:var(--green)}.quick svg.i:last-child{width:20px;height:20px;color:var(--mute)}
+/* live location */
+.live-card{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:#fff}.live-card>svg.i{color:var(--mute)}.live-card.on{border-color:#1b9a5c;background:var(--okbg)}.live-card.on>svg.i{color:var(--ok)}
+.live-card .grow{flex:1;display:grid;gap:1px;line-height:1.35;justify-items:start}
+.sw{border:0;background:none;padding:7px 0;min-height:44px;flex:none;display:grid;place-items:center}.sw.on .tgl{background:var(--green)}.sw.on .tgl::after{left:25px}
+.live-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;border-radius:12px;background:var(--okbg);color:#07472a;font-size:15px}.live-line[hidden]{display:none}
+.live-line i,.live-n i{width:10px;height:10px;border-radius:50%;background:#1d6fd1;box-shadow:0 0 0 3px #1d6fd133;flex:none}.live-n{display:flex;align-items:center;gap:9px}
+.live-dotm i{display:block;width:26px;height:26px;border-radius:50%;background:#1d6fd1;border:4px solid #fff;box-shadow:0 1px 6px #0007}.live-dotm{transition:transform 1s linear}
+@media(prefers-reduced-motion:reduce){.live-dotm{transition:none}}
+/* contacts */
+.ct-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ct-row .grow{flex:1 1 8em;line-height:1.35}.btn.wa.sm{min-height:44px;padding:6px 14px}
+.night-card{background:#f2f4fb;border-color:#cdd5ee}.night-card>.row>svg.i{color:#33458f}
+/* meter */
+.meter-card>summary{display:flex;align-items:center;gap:12px;list-style:none}.meter-card>summary::-webkit-details-marker{display:none}.meter-card>summary svg.i{width:28px;height:28px;color:var(--green)}.meter-card>summary::after{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:6px;flex:none}.meter-card[open]>summary::after{transform:rotate(-135deg)}.meter-card>summary .grow{flex:1;line-height:1.35}
+.proof{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px;background:var(--soft)}
+.refuse-cam{aspect-ratio:16/10}.chips.pick .chip{position:relative;cursor:pointer}.chips.pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.chips.pick .chip:has(:checked){background:var(--green);border-color:var(--green);color:#fff;font-weight:700}.chips.pick .chip:has(:focus-visible){outline:3px solid #1d6fd1;outline-offset:2px}
+/* score */
+.ring-s{--c:#1b9a5c;width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;background:radial-gradient(closest-side,#fff 78%,#0000 80%),conic-gradient(var(--c) calc(var(--v)*1%),#e3e9e5 0)}.ring-s.yellow{--c:#e8a200}.ring-s.red{--c:#d6352a}.ring-s b{font:700 19px/1 var(--head);padding-top:3px}
+.score-card .ring-s{width:76px;height:76px}.score-card .ring-s b{font-size:28px}.score-card .neg{color:var(--red)}.score-card .item{padding:9px 2px;line-height:1.35}
+.sc-n{width:1.6em;color:var(--mute);text-align:right}.sc-list .item{padding:10px 4px}.sc-list .tag{vertical-align:1px}
+/* hotspots */
+.hs-f{justify-content:space-between}.hs-top{display:flex;align-items:center;gap:14px}.hs-top svg.i{color:#c4691c;width:28px;height:28px}
+.hs-list{display:grid;gap:12px}.hs-row{display:flex;gap:14px;align-items:center}.hs-row .grow{flex:1;display:grid;gap:3px;line-height:1.3}.hs-row>b{font-size:18px}.hs-bar{display:block;height:8px;border-radius:0 4px 4px 0;background:var(--soft);margin-top:3px}.hs-bar i{display:block;height:100%;background:#c4691c;border-radius:0 4px 4px 0;min-width:3px}
+.heat{border-collapse:separate;border-spacing:2px;table-layout:fixed;min-width:460px}.heat th,.heat td{border:0;text-align:center;padding:8px 4px;font-size:13px;white-space:normal;line-height:1.2;vertical-align:middle}.heat th[scope=row]{width:3.4em;text-align:left}.heat thead th:first-child{width:3.4em}.heat td{border-radius:5px;height:36px;font-weight:700;font-variant-numeric:tabular-nums}.heat td:hover{outline:2px solid var(--ink)}
+.dash .pgrid{columns:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}.dash .pgrid>.pc{margin:0;align-content:start}
+@media(max-width:560px){.dash-head>.row{width:100%}.dash-head .btn{flex:1 1 140px;padding:10px 12px;font-size:16px;min-height:52px}}
+.imp{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.imp .card{gap:3px}.imp-n{font:700 38px/1.05 var(--head);color:var(--green)}
+#fare-prev:empty{display:none}#fare-prev td{white-space:nowrap}#fare-prev td:first-child{white-space:normal}
+.legal section{display:grid;gap:5px}.legal h2{font-size:19px}.legal p{line-height:1.6}
+/* stickers: six on an A4 sheet */
+.stk-f{max-width:340px}.a4{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.stk{border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;display:grid;grid-template-rows:auto 1fr auto}.stk header{background:var(--green);color:#fff;font:700 19px/1.1 var(--head);padding:9px 12px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.stk header span{font:700 11.5px/1.2 Noto,sans-serif}
+.stk-b{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;padding:8px 12px 8px 6px;align-items:center}.stk .q svg{width:100%;height:auto;display:block}.stk-t{display:grid;gap:3px;justify-items:start;line-height:1.3}.stk .plate{font-size:17px;padding:5px 8px 2px;margin-bottom:4px}.stk footer{background:var(--yellow);font-weight:700;font-size:13px;text-align:center;padding:5px}
+@media print{@page{size:A4;margin:10mm}body{overflow:visible}#shell{display:block!important}.page:has(.a4){padding:0;max-width:none;display:block}.a4{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,86mm);gap:6mm;break-after:page;break-inside:avoid}.a4:last-of-type{break-after:auto}.stk{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.stk-b{grid-template-columns:46mm minmax(0,1fr)}.sticker{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+.hs-dot i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #0006;font:700 15px/1 Noto,sans-serif}
+.gov-band .gov-mark{color:var(--deep);background:var(--yellow);border-radius:12px}.gov-foot{line-height:1.6}
+#dash-urgent .pgrid{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+@media(max-width:560px){.dash-head .btn{gap:6px;padding:10px 8px;font-size:15px;white-space:nowrap}.dash-head .btn svg.i{width:20px;height:20px}}
+
+/* logo: shield with a tick, straight on the green bar */
+#top .brand .mark,.gov-band .gov-mark{background:none;border-radius:0;width:auto;height:auto}#top .brand .mark svg.logo{width:30px;height:36px;display:block}.gov-mark svg.logo{width:37px;height:44px;display:block}
